@@ -209,11 +209,24 @@ export interface DocumentDetail {
   chunks: KnowledgeChunk[]
 }
 
-/** Estado de salud del backend. */
+/**
+ * Estado de salud del backend.
+ *
+ * Refleja exactamente la respuesta de `GET /api/health`:
+ *   status, database, vector_store, llm, llm_detail, llm_model,
+ *   embedding_model, pgvector, version, app
+ */
 export interface HealthStatus {
+  /** "ok" cuando la base de datos y el vector store funcionan. */
   status: 'ok' | 'degraded'
   database: boolean
-  llm: boolean
   vector_store: boolean
+  llm: boolean
+  /** Detalle del proveedor de IA ("ok", "falta GOOGLE_API_KEY", error...). */
+  llm_detail: string
+  llm_model: string
+  embedding_model: string
+  pgvector: boolean
   version: string
+  app: string
 }

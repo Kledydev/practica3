@@ -3,8 +3,9 @@
 **Asistente turístico inteligente** con RAG, memoria persistente y herramientas externas.
 Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React y TypeScript.
 
-> **Estado del proyecto:** Fase 2 de 12 completada (arquitectura y entorno verificados
-> contra servicios reales). La aplicación completa se documenta al final.
+> **Estado del proyecto:** Fase 3 de 12 completada. Backend FastAPI operativo con
+> CORS, manejo de errores y `/api/health` verificado contra Neon y Gemini reales.
+> Documentación por fase en [`docs/`](docs/).
 
 ---
 
@@ -140,6 +141,40 @@ cd backend
 .\.venv\Scripts\python.exe scripts\verify_agent.py
 ```
 
+### Pruebas
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest        # 7/7 en la FASE 3
+cd ..\frontend
+npm run build                               # incluye tsc --noEmit
+```
+
+### Estado del backend
+
+Con el backend en marcha, `http://localhost:8000/api/health` devuelve el
+estado real de cada dependencia:
+
+```json
+{
+  "status": "ok",
+  "database": true,
+  "pgvector": true,
+  "vector_store": true,
+  "llm": true,
+  "llm_detail": "ok",
+  "llm_model": "gemini-3.5-flash-lite",
+  "embedding_model": "gemini-embedding-2",
+  "version": "0.1.0",
+  "app": "GlobeGuide AI"
+}
+```
+
+La página `http://localhost:5173/health` muestra esa misma respuesta en la
+interfaz, y sirve como pantalla de verificacion durante el desarrollo.
+
+Documentacion interactiva de la API: <http://localhost:8000/docs>
+
 ---
 
 ## Variables de entorno
@@ -209,7 +244,8 @@ Variables que hay que definir en Render: `DATABASE_URL`, `GOOGLE_API_KEY`, `SECR
 | Documento | Contenido |
 |-----------|-----------|
 | [`docs/01-arquitectura.md`](docs/01-arquitectura.md) | Análisis, stack verificado contra fuentes oficiales, modelo de datos, API, plan de fases |
-| `docs/02-*.md` … | Documentación de cada fase conforme se complete |
+| [`docs/02-backend-fastapi.md`](docs/02-backend-fastapi.md) | FASE 3: aplicación FastAPI, CORS, manejo de errores, health check y evidencias |
+| `docs/03-*.md` … | Documentación de cada fase conforme se complete |
 
 ---
 
