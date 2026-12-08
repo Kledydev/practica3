@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens de diseno de GlobeGuide AI.
+ * Tailwind v4: el tema se define aqui con @theme, sin tailwind.config.js.
+ * La paleta evoca viajes, mapa y horizonte: azul profundo, turquesa y arena.
+ */
+@theme {
+  --color-globe-50: #f0f7fb;
+  --color-globe-100: #dceef7;
+  --color-globe-200: #bcddef;
+  --color-globe-300: #8fc4e2;
+  --color-globe-400: #5aa5cf;
+  --color-globe-500: #3688b8;
+  --color-globe-600: #276d99;
+  --color-globe-700: #21587d;
+  --color-globe-800: #1e4a68;
+  --color-globe-900: #1d3f59;
+  --color-globe-950: #132a3c;
+
+  --color-sand-50: #fdfaf4;
+  --color-sand-100: #f8f1e3;
+  --color-sand-200: #f0e0c4;
+  --color-sand-300: #e5c89c;
+  --color-sand-400: #d9ab70;
+  --color-sand-500: #cf9252;
+  --color-sand-600: #bd7743;
+  --color-sand-700: #9c5f38;
+  --color-sand-800: #7f4d32;
+  --color-sand-900: #6a412c;
+  --color-sand-950: #382016;
+
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-sand-50 text-globe-950 font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+}
+
+@layer utilities {
+  /* Degradado de fondo de la pagina de inicio. */
+  .bg-hero-gradient {
+    background:
+      radial-gradient(ellipse at 20% 0%, var(--color-globe-100), transparent 55%),
+      radial-gradient(ellipse at 85% 10%, var(--color-sand-200), transparent 50%),
+      var(--color-sand-50);
+  }
+
+  /* Barra de desplazamiento discreta en el panel lateral. */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-globe-300) transparent;
+  }
+}

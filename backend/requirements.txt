@@ -1,0 +1,53 @@
+# ==========================================================
+#  GlobeGuide AI — dependencias del backend
+#  Versiones verificadas contra PyPI el 2026-12-08.
+# ==========================================================
+
+# --- Framework web --------------------------------------
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+python-multipart==0.0.34
+
+# --- Validacion y configuracion --------------------------
+pydantic==2.14.4
+pydantic-settings==2.16.4
+
+# --- Base de datos ---------------------------------------
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.9
+alembic==1.20.1
+
+# --- LangChain / LangGraph -------------------------------
+langchain==1.5.2
+langchain-core==1.9.2
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0
+langgraph==1.2.25
+langgraph-checkpoint-postgres==3.2.1
+
+# --- Integraciones de modelos -----------------------------
+langchain-google-genai==4.5.4
+langchain-ollama==1.2.0
+
+# --- Vector store ----------------------------------------
+# pgvector queda fijado en la linea 0.3.x porque langchain-postgres 0.0.19
+# declara `pgvector<0.4,>=0.2.5`. La version del SERVIDOR (pgvector 0.8.7
+# en Neon) es independiente de la del cliente Python.
+langchain-postgres==0.0.19
+pgvector==0.3.6
+
+# --- Autenticacion ---------------------------------------
+python-jose[cryptography]==3.5.0
+passlib[bcrypt]==1.9.6
+bcrypt==5.1.0
+
+# --- Procesamiento de documentos -------------------------
+pypdf==7.3.0
+
+# --- Utilidades ------------------------------------------
+httpx==0.29.0
+requests>=2.32.0
+
+# --- Pruebas ---------------------------------------------
+pytest==9.2.0
+pytest-asyncio>=0.24.0
