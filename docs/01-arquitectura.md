@@ -132,7 +132,6 @@ Verificado en la página oficial de precios del Gemini Developer API (Standard t
 | `gemini-2.5-flash-lite` | Free of charge | $0.10 / $0.40 | ❌ **no disponible para cuentas nuevas** |
 
 **Corrección importante detectada en la verificación con la clave real.** El plan inicial arrancaba con `gemini-2.5-flash-lite` porque la tabla de precios lo marca como gratuito. Al probar con la clave del proyecto, la API respondió:
-
 > `404 — This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite.`
 
 Es decir: la tabla de precios del modelo sigue mostrándose, pero **Google ya no sirve ese modelo a cuentas nuevas**. Por eso el plan cambia a:
@@ -609,23 +608,35 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 
 ## 12. Decisiones pendientes y estado actual
 
-**Ya verificado con credenciales reales (no asumido):**
+**Verificado con credenciales y servicios reales (no asumido):**
 
-| Elemento | Estado |
-|----------|--------|
-| Base de datos Neon | ✅ Conexión comprobada — PostgreSQL 18.7, `pgvector` disponible, base de datos limpia |
-| Clave de Gemini | ✅ Comprobada — responde con `gemini-3.5-flash-lite`; 67 modelos visibles |
-| Embeddings | ✅ Comprobados — `gemini-embedding-2` a 768 dimensiones, ya normalizado |
-| Entorno local | ✅ Python 3.12.10, Node 26.13, venv creado en `backend/.venv` |
+| Comprobación | Resultado |
+|--------------|-----------|
+| Conexión a Neon | ✅ PostgreSQL 18.7, base `neondb`, región `sa-east-1` |
+| `pgvector` | ✅ Activada, versión **0.8.7** en el servidor |
+| Tablas de checkpoints LangGraph | ✅ Creadas: `checkpoints`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoint_migrations` |
+| Escritura y lectura de checkpoint | ✅ Guardado y recuperado con `thread_id` propio |
+| Clave de Gemini | ✅ Responde; 67 modelos visibles |
+| Modelo `gemini-3.5-flash-lite` | ✅ Completa un turno invocando una herramienta |
+| Embeddings `gemini-embedding-2` | ✅ 768 dimensiones, norma 1.0000 (ya normalizado) |
+| Dependencias del backend | ✅ 30 paquetes resueltos sin conflictos |
+| Dependencias del frontend | ✅ 303 paquetes, TypeScript compila en modo estricto |
+| Build de producción frontend | ✅ 68 módulos, 282 kB (89 kB gzip) |
 
 **Decisiones ya resueltas:**
 
 1. **Lenguaje:** frontend en **TypeScript** (tu indicación), backend en **Python** (exigido por el enunciado: FastAPI, LangChain, LangChain Community, LangGraph). TypeScript fijado en **6.0.3** por compatibilidad con `typescript-eslint`; el código queda listo para migrar a TS 7 con el alias oficial.
-2. **LLM:** `gemini-3.5-flash-lite` (gratuito y probado). `gemini-2.5-flash-lite` queda descartado por estar bloqueado para cuentas nuevas.
+2. **LLM:** `gemini-3.5-flash-lite` (gratuito y probado). `gemini-2.5-flash-lite` queda descartado: la API responde 404 para cuentas nuevas.
 3. **Embeddings:** `gemini-embedding-2` a 768 dimensiones (gratuito, probado, ya normalizado).
+4. **`pgvector` cliente fijado en `0.3.6`:** `langchain-postgres` 0.0.19 declara `pgvector<0.4,>=0.2.5`. La versión del *servidor* (0.8.7) es independiente de la del *cliente Python*: el adaptador solo serializa vectores y genera operadores que el servidor ya soporta.
 
-**Pendiente de ti (bloquea el FASE 12, no el desarrollo):**
+**Dos detalles de la librería que conviene conocer (detectados al probar, no al leer):**
 
-4. **Cuentas de despliegue:** Vercel (frontend) y Render (backend) — se crean al final. Avísame si prefieres Cloudflare Pages para el frontend, que no tiene la restricción de "solo uso personal" de Vercel Hobby.
+- `PostgresSaver.put()` hace `configurable.pop("checkpoint_ns")` **sin valor por defecto**, mientras que `get_tuple()` sí lo tolera con `.get("checkpoint_ns", "")`. Al usar el saver directamente hay que enviar siempre `checkpoint_ns`. LangGraph lo gestiona solo cuando el agente invoca al grafo, pero el módulo `memory/` lo normaliza explícitamente para no depender de ese detalle interno.
+- `put()` exige `channel_values` en el diccionario del checkpoint; sin esa clave falla con `KeyError`.
 
-> **Nota de seguridad:** las credenciales traveled por el chat. Antes de entregar el proyecto, conviene rotar la contraseña de la base de datos y la clave de Gemini en los paneles de Neon y Google AI Studio, y regenerar `SECRET_KEY`. `.env` está en `.gitignore` desde el primer commit, así que nunca entraron al repositorio.
+**Pendiente de ti (bloquea la FASE 12, no el desarrollo):**
+
+5. **Cuentas de despliegue:** Vercel (frontend) y Render (backend) — se crean al final. Avísame si prefieres Cloudflare Pages para el frontend, que no tiene la restricción de "solo uso personal" de Vercel Hobby.
+
+> **Nota de seguridad:** las credenciales viajaron por el chat. Antes de entregar el proyecto, conviene rotar la contraseña de la base de datos y la clave de Gemini en los paneles de Neon y Google AI Studio, y regenerar `SECRET_KEY`. `backend/.env` está en `.gitignore` desde el primer commit (verificado: 39 archivos versionados, ningún secreto en el índice).
