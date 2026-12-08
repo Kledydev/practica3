@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     api_prefix: str = "/api"
     debug: bool = False
 
+    # --- Solo desarrollo ---
+    # Vista previa del agente sin autenticacion. Desactivada por defecto:
+    # un endpoint publico que consume cuota de IA no debe existir en
+    # produccion. Se habilita unicamente en local.
+    enable_agent_preview: bool = False
+
     @property
     def cors_origin_list(self) -> list[str]:
         """Origenes permitidos, separados por coma."""

@@ -3,8 +3,9 @@
 **Asistente turístico inteligente** con RAG, memoria persistente y herramientas externas.
 Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React y TypeScript.
 
-> **Estado del proyecto:** Fase 3 de 12 completada. Backend FastAPI operativo con
-> CORS, manejo de errores y `/api/health` verificado contra Neon y Gemini reales.
+> **Estado del proyecto:** Fase 4 de 12 completada. Agente turistico LangChain
+> operativo con prompt de sistema, contexto geografico y herramientas externas
+> reales (Open-Meteo), verificado contra la API de Gemini.
 > Documentación por fase en [`docs/`](docs/).
 
 ---
@@ -35,6 +36,7 @@ GlobeGuide AI es un guía turístico digital internacional. El usuario seleccion
 | IA | LangChain v1 + LangGraph | 1.5.2 · 1.2.25 |
 | Modelo | Gemini `gemini-3.5-flash-lite` (free tier) | vía `langchain-google-genai` 4.5.4 |
 | Embeddings | `gemini-embedding-2` a 768 dimensiones | normalizado, listo para coseno |
+| Herramientas | Open-Meteo (clima + geocodificación) | sin clave, 10.000 llamadas/día |
 | Base de datos | PostgreSQL 18 + pgvector 0.8.7 (Neon free tier) | una sola BD para datos, vectores y checkpoints |
 | Memoria | `PostgresSaver` (LangGraph checkpointing) | `langgraph-checkpoint-postgres` 3.2.1 |
 | Auth | JWT (`python-jose`) + bcrypt (`passlib`) | — |
@@ -173,6 +175,16 @@ estado real de cada dependencia:
 La página `http://localhost:5173/health` muestra esa misma respuesta en la
 interfaz, y sirve como pantalla de verificacion durante el desarrollo.
 
+### Probar el agente
+
+`http://localhost:5173/agent` abre una conversacion con el guia turistico.
+Requiere `ENABLE_AGENT_PREVIEW=true` en `backend/.env` (desactivado por
+defecto, porque es un endpoint sin autenticacion).
+
+El agente decide por su cuenta cuando usar una herramienta externa, y
+distingue en su respuesta el origen de cada dato: documento de la base de
+conocimientos, herramienta externa o recomendacion general.
+
 Documentacion interactiva de la API: <http://localhost:8000/docs>
 
 ---
@@ -245,7 +257,8 @@ Variables que hay que definir en Render: `DATABASE_URL`, `GOOGLE_API_KEY`, `SECR
 |-----------|-----------|
 | [`docs/01-arquitectura.md`](docs/01-arquitectura.md) | Análisis, stack verificado contra fuentes oficiales, modelo de datos, API, plan de fases |
 | [`docs/02-backend-fastapi.md`](docs/02-backend-fastapi.md) | FASE 3: aplicación FastAPI, CORS, manejo de errores, health check y evidencias |
-| `docs/03-*.md` … | Documentación de cada fase conforme se complete |
+| [`docs/03-agente-turistico.md`](docs/03-agente-turistico.md) | FASE 4: prompt de sistema, contexto geográfico, herramientas y agente verificado |
+| `docs/04-*.md` … | Documentación de cada fase conforme se complete |
 
 ---
 

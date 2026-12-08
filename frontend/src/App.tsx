@@ -25,12 +25,20 @@ export default function App() {
         <span className="text-globe-700">Tailwind 4</span>
       </div>
 
-      <Link
-        to="/health"
-        className="bg-globe-600 hover:bg-globe-700 rounded-full px-6 py-3 font-medium text-white transition-colors"
-      >
-        Comprobar conexion con el backend
-      </Link>
+      <div className="flex flex-wrap justify-center gap-3">
+        <Link
+          to="/health"
+          className="bg-globe-600 hover:bg-globe-700 rounded-full px-6 py-3 font-medium text-white transition-colors"
+        >
+          Estado del backend
+        </Link>
+        <Link
+          to="/agent"
+          className="bg-white text-globe-800 hover:bg-globe-50 rounded-full px-6 py-3 font-medium shadow-sm transition-colors"
+        >
+          Probar el agente turistico
+        </Link>
+      </div>
     </div>
   )
 }
