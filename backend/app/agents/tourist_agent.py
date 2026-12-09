@@ -16,12 +16,19 @@ from langchain.agents import create_agent
 from langchain_core.messages import BaseMessage, ToolMessage
 from langgraph.checkpoint.base import BaseCheckpointSaver
 
-from app.agents.context import DestinationContext, build_destination_context
+from app.agents.context import (
+    DestinationContext,
+    build_destination_context,
+    clear_active_destination,
+    set_active_destination,
+)
 from app.agents.models import get_chat_model
 from app.agents.prompts import build_system_prompt
 from app.core.config import settings
 from app.core.exceptions import ModelError
 from app.core.logging import get_logger
+from app.rag.retriever import clear_last_retrieval, get_last_retrieval
+from app.tools.documents import parse_rag_sources
 from app.tools.registry import get_tools
 
 logger = get_logger(__name__)
@@ -52,6 +59,7 @@ class AgentResult:
     content: str
     tool_calls: list[ToolCallTrace] = field(default_factory=list)
     messages: list[BaseMessage] = field(default_factory=list)
+    rag_sources: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def used_tools(self) -> bool:
@@ -59,14 +67,25 @@ class AgentResult:
         return bool(self.tool_calls)
 
     def to_sources(self) -> list[dict[str, Any]]:
-        """Convierte las llamadas a herramienta en fuentes para el frontend.
+        """Convierte el resultado en fuentes para el frontend.
 
-        En la FASE 6 se añadirán las fuentes de tipo "rag" (documentos
-        recuperados); aquí solo hay fuentes de tipo "tool".
+        Las fuentes RAG se toman del ultimo resultado del retriever y se
+        devuelven como `kind: "rag"` con documento, ubicacion, categoria y
+        similitud. La llamada a `buscar_documentos` no se duplica como fuente
+        de herramienta: su contenido ya esta representado por las fuentes RAG.
         """
-        fuentes: list[dict[str, Any]] = []
+        fuentes: list[dict[str, Any]] = list(self.rag_sources)
+
+        # Si el ContextVar no sobrevivio (LangGraph puede cambiar de
+        # contexto al ejecutar la herramienta), se reconstruyen las fuentes
+        # desde el texto estructurado de `buscar_documentos`.
+        if not fuentes:
+            for llamada in self.tool_calls:
+                if llamada.name == "buscar_documentos" and not llamada.is_error:
+                    fuentes.extend(parse_rag_sources(llamada.output))
+
         for llamada in self.tool_calls:
-            if llamada.is_error:
+            if llamada.is_error or llamada.name == "buscar_documentos":
                 continue
             fuentes.append(
                 {
@@ -198,6 +217,12 @@ def run_agent(
         # extrae sin valor por defecto (a diferencia de get_tuple()).
         config = {"configurable": {"thread_id": thread_id, "checkpoint_ns": ""}}
 
+    # Las herramientas leen el destino y dejan aqui las fuentes RAG que
+    # devuelve el retriever. Se limpia antes de cada ejecucion para no
+    # arrastrar resultados de la pregunta anterior.
+    set_active_destination(destination)
+    clear_last_retrieval()
+
     try:
         resultado = agent.invoke(
             {"messages": [{"role": "user", "content": message}]},
@@ -209,10 +234,14 @@ def run_agent(
             f"El agente no pudo completar la peticion: {type(exc).__name__}.",
             "agent_execution_failed",
         ) from exc
+    finally:
+        clear_active_destination()
 
+    retrieval = get_last_retrieval()
     messages: list[BaseMessage] = list(resultado.get("messages", []))
     return AgentResult(
         content=_extract_content(messages),
         tool_calls=_extract_tool_calls(messages),
         messages=messages,
+        rag_sources=retrieval.sources if retrieval is not None else [],
     )

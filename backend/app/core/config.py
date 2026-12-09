@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     rag_chunk_overlap: int = 200
     rag_top_k: int = 6
     rag_collection_name: str = "tourism"
+    # Distancia coseno maxima para aceptar un fragmento. gemini-embedding-2
+    # devuelve vectores normalizados, asi que la distancia esta en [0, 2];
+    # 0.75 es permisivo pero descarta resultados de otro pais sin relacion.
+    rag_max_distance: float = 0.75
+    rag_embed_batch_size: int = 32
 
     # --- Servidor ---
     cors_origins: str = "http://localhost:5173"

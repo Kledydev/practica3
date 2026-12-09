@@ -3,9 +3,11 @@
 **Asistente turístico inteligente** con RAG, memoria persistente y herramientas externas.
 Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React y TypeScript.
 
-> **Estado del proyecto:** Fase 5 de 12 completada. Autenticación JWT + bcrypt,
-> modelos ORM persistentes y separación real entre usuarios, verificados
-> contra Neon. Documentación por fase en [`docs/`](docs/).
+> **Estado del proyecto:** Fase 6 de 12 completada. Autenticación JWT + bcrypt,
+> modelos ORM persistentes, separación real entre usuarios y **RAG completo**
+> (ingesta PDF/TXT, chunking, embeddings de Gemini, pgvector y recuperación
+> con alcance progresivo), verificado contra Neon. Documentación por fase en
+> [`docs/`](docs/).
 
 ---
 
@@ -37,6 +39,7 @@ GlobeGuide AI es un guía turístico digital internacional. El usuario seleccion
 | Embeddings | `gemini-embedding-2` a 768 dimensiones | normalizado, listo para coseno |
 | Herramientas | Open-Meteo (clima + geocodificación) | sin clave, 10.000 llamadas/día |
 | Base de datos | PostgreSQL 18 + pgvector 0.8.7 (Neon free tier) | una sola BD para datos, vectores y checkpoints |
+| RAG | Ingesta PDF/TXT/MD → chunking → `gemini-embedding-2` → pgvector HNSW | recuperación con alcance ciudad → región → país → global |
 | Memoria | `PostgresSaver` (LangGraph checkpointing) | `langgraph-checkpoint-postgres` 3.2.1 |
 | Auth | JWT (`python-jose`) + bcrypt (`passlib`) | — |
 | Catálogo | 89 destinos en 10 países, coordenadas reales de Open-Meteo | — |
@@ -55,14 +58,15 @@ GLOBEGUIDE-AI/
 │   │   ├── agents/           # agente turistico LangChain + prompt de sistema
 │   │   ├── api/              # routers, dependencias, CORS
 │   │   ├── rag/              # ingesta, chunking, embeddings, vectorstore, retriever
-│   │   ├── tools/            # Open-Meteo, Nominatim, Wikimedia
+│   │   ├── tools/            # Open-Meteo, Nominatim, Wikimedia, busqueda RAG
 │   │   ├── memory/           # PostgresSaver y thread_id
 │   │   ├── database/         # engine, sesion, init_db
 │   │   ├── auth/             # bcrypt y JWT
-│   │   ├── models/           # ORM SQLAlchemy
+│   │   ├── models/           # ORM SQLAlchemy (incluye Document y TourismChunk)
 │   │   ├── schemas/          # Pydantic (contrato HTTP)
 │   │   ├── services/         # logica de negocio
 │   │   └── core/             # configuracion, logging, seguridad
+│   ├── sample_docs/          # documentos de ejemplo para la base de conocimientos
 │   ├── scripts/              # utilidades de verificacion y carga
 │   └── tests/                # pytest
 ├── frontend/                 # SPA React + Vite + TypeScript
@@ -135,21 +139,26 @@ no contra simulaciones:
 | `check_embeddings.py` | Dimensiones y normalización de los embeddings |
 | `verify_stack.py` | Configuración → conexión → pgvector → checkpoints → escritura/lectura |
 | `verify_agent.py` | El agente responde y usa herramientas contra la API real |
+| `verify_rag.py` | Ingesta real, embeddings, recuperación por ciudad/región/país y borrado en cascada |
 | `apply_schema.py` | Aplica `database/schema.sql` y lista las tablas resultantes |
+| `ingest_sample_docs.py` | Indexa los documentos de ejemplo (`backend/sample_docs/`) |
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe scripts\verify_stack.py
 .\.venv\Scripts\python.exe scripts\verify_agent.py
+.\.venv\Scripts\python.exe scripts\verify_rag.py
+.\.venv\Scripts\python.exe scripts\ingest_sample_docs.py
 ```
 
 ### Pruebas
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest        # 7/7 en la FASE 3
+.\.venv\Scripts\python.exe -m pytest              # 61 pruebas (incluye red)
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # solo locales, sin red
 cd ..\frontend
-npm run build                               # incluye tsc --noEmit
+npm run build                                     # incluye tsc --noEmit
 ```
 
 ### Estado del backend
@@ -185,6 +194,38 @@ El agente decide por su cuenta cuando usar una herramienta externa, y
 distingue en su respuesta el origen de cada dato: documento de la base de
 conocimientos, herramienta externa o recomendacion general.
 
+### Base de conocimientos (RAG)
+
+La base documental se gestiona con estos endpoints (todos requieren JWT):
+
+| Método | Ruta | Uso |
+|--------|------|-----|
+| `POST` | `/api/documents` | Subir e indexar un PDF, TXT o Markdown (multipart) |
+| `GET` | `/api/documents` | Listar documentos, con filtros `country_code`, `category`, `status` |
+| `GET` | `/api/documents/{id}` | Ver el documento y sus fragmentos (sin embeddings) |
+| `GET` | `/api/documents/stats` | Totales por categoría y país |
+| `DELETE` | `/api/documents/{id}` | Borrar el documento y sus vectores en cascada |
+
+Para cargar los tres documentos de ejemplo (Portoviejo, Manabí y Ecuador):
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\ingest_sample_docs.py
+```
+
+El pipeline es **idempotente por SHA-256**: volver a subir el mismo archivo
+devuelve `409` en lugar de duplicar fragmentos. Los documentos son
+compartidos por todos los usuarios; el aislamiento por `user_id` se aplica a
+las conversaciones, no al catálogo documental.
+
+Cuando el agente necesita datos concretos llama a `buscar_documentos`. El
+retriever intenta primero la ciudad, luego la región, luego el país y, por
+último, toda la base; el resultado declara siempre el alcance usado. Si no
+hay fragmentos por debajo del umbral de distancia coseno, devuelve una
+respuesta vacía en lugar de rellenar con documentos de otro país.
+
+Documentación detallada: [`docs/05-rag.md`](docs/05-rag.md).
+
 ### Sesion de usuario
 
 `http://localhost:5173/register` crea una cuenta y `http://localhost:5173/login`
@@ -217,6 +258,8 @@ Documentacion interactiva de la API: <http://localhost:8000/docs>
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Duración de la sesión |
 | `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | Fragmentación (1000 / 200) |
 | `RAG_TOP_K` | Fragmentos recuperados por consulta |
+| `RAG_MAX_DISTANCE` | Distancia coseno máxima aceptada (0.75) |
+| `RAG_EMBED_BATCH_SIZE` | Fragmentos por lote de embeddings (32) |
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 | `MAX_UPLOAD_MB` | Tamaño máximo de documento |
 
@@ -270,7 +313,8 @@ Variables que hay que definir en Render: `DATABASE_URL`, `GOOGLE_API_KEY`, `SECR
 | [`docs/02-backend-fastapi.md`](docs/02-backend-fastapi.md) | FASE 3: aplicación FastAPI, CORS, manejo de errores, health check y evidencias |
 | [`docs/03-agente-turistico.md`](docs/03-agente-turistico.md) | FASE 4: prompt de sistema, contexto geográfico, herramientas y agente verificado |
 | [`docs/04-autenticacion-y-modelos.md`](docs/04-autenticacion-y-modelos.md) | FASE 5: modelos ORM, JWT/bcrypt, aislamiento entre usuarios y catálogo de destinos |
-| `docs/05-*.md` … | Documentación de cada fase conforme se complete |
+| [`docs/05-rag.md`](docs/05-rag.md) | FASE 6: ingesta documental, chunking, embeddings, pgvector y retriever progresivo |
+| `docs/06-*.md` … | Documentación de cada fase conforme se complete |
 
 ---
 

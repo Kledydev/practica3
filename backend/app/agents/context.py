@@ -6,6 +6,7 @@ respuestas al destino activo.
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 
@@ -39,6 +40,29 @@ class DestinationContext:
                 partes.append(self.country)
             return ", ".join(partes)
         return self.country or "destino no especificado"
+
+
+# Destino activo de la ejecucion actual. Las herramientas del agente no
+# reciben el contexto geografico como argumento, asi que lo leen de aqui.
+# Asi `buscar_documentos` filtra por el destino elegido incluso cuando el
+# modelo omite los argumentos opcionales.
+_ACTIVE_DESTINATION: ContextVar[DestinationContext | None] = ContextVar(
+    "active_destination", default=None
+)
+
+
+def set_active_destination(destination: DestinationContext | None) -> None:
+    """Fija el destino que veran las herramientas durante esta ejecucion."""
+    _ACTIVE_DESTINATION.set(destination)
+
+
+def get_active_destination() -> DestinationContext | None:
+    """Destino activo de la ejecucion actual (o None)."""
+    return _ACTIVE_DESTINATION.get()
+
+
+def clear_active_destination() -> None:
+    _ACTIVE_DESTINATION.set(None)
 
 
 def build_destination_context(destination: DestinationContext | None) -> str:

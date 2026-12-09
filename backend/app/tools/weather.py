@@ -14,6 +14,7 @@ from datetime import date
 
 from langchain_core.tools import tool
 
+from app.core.exceptions import ExternalServiceError
 from app.core.logging import get_logger
 from app.tools.geo import geocode_one
 from app.tools.http_client import ExternalClient
@@ -184,7 +185,15 @@ def consultar_clima(ciudad: str, codigo_pais: str | None = None) -> str:
         codigo_pais: Codigo ISO de 2 letras del pais (opcional, por ejemplo
             "EC"). Ayuda a desambiguar ciudades con el mismo nombre.
     """
-    report = get_weather_report(ciudad, codigo_pais)
+    try:
+        report = get_weather_report(ciudad, codigo_pais)
+    except ExternalServiceError as exc:
+        logger.warning("La herramienta de clima fallo: %s", exc.message)
+        return (
+            f"No se pudo consultar el clima de '{ciudad}' en este momento "
+            f"({exc.message}). No inventes datos meteorologicos: informa al "
+            "usuario de que la fuente externa no esta disponible."
+        )
     if report is None:
         return (
             f"No se pudo obtener el clima de '{ciudad}'. "

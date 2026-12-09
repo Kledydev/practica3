@@ -55,6 +55,22 @@ def _check_pgvector() -> bool:
         return False
 
 
+def _check_vector_store() -> bool:
+    """Comprueba que la tabla vectorial y su indice existen."""
+    try:
+        with engine.connect() as conn:
+            tabla = conn.execute(
+                text("SELECT to_regclass('public.tourism_chunks')")
+            ).scalar()
+            indice = conn.execute(
+                text("SELECT to_regclass('public.idx_tourism_chunks_embedding')")
+            ).scalar()
+        return tabla is not None and indice is not None
+    except Exception as exc:
+        logger.warning("Fallo la comprobacion del vector store: %s", exc)
+        return False
+
+
 def _check_llm() -> dict[str, object]:
     """Comprueba el proveedor de IA con una llamada minima (cacheada)."""
     now = time.monotonic()
@@ -101,10 +117,8 @@ async def health_check() -> dict[str, object]:
     """Estado de salud del backend y de sus dependencias."""
     database_ok = _check_database()
     pgvector_ok = _check_pgvector() if database_ok else False
+    vector_store_ok = _check_vector_store() if (database_ok and pgvector_ok) else False
     llm_info = _check_llm()
-
-    # El vector store depende de la base de datos y de pgvector.
-    vector_store_ok = database_ok and pgvector_ok
 
     status_value = "ok" if (database_ok and vector_store_ok) else "degraded"
 
