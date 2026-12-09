@@ -1,20 +1,25 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
+import ProtectedRoute from '@/components/layout/ProtectedRoute'
 import App from '@/App'
 import Health from '@/pages/Health'
+import Login from '@/pages/Login'
+import Register from '@/pages/Register'
 
 /**
  * Rutas de la aplicacion.
  *
  * Se usa `createBrowserRouter` (data router de React Router 7) porque
- * permite definir guardas de forma declarativa y anidar layouts.
- * Las rutas protegidas llegan en la FASE 9, con la autenticacion.
+ * permite definir guardas de forma declarativa y anidar layouts: las rutas
+ * privadas cuelgan de `ProtectedRoute`, que exige una sesion valida.
  *
- * La pagina del agente se carga de forma diferida: arrastra
- * `react-markdown` (~170 kB) y solo hace falta cuando se abre esa vista.
+ * Las paginas pesadas se cargan de forma diferida: arrastran librerias que
+ * solo hacen falta cuando se abren (react-markdown ~171 kB, zod).
  */
 const AgentChat = lazy(() => import('@/pages/AgentChat'))
+const Dashboard = lazy(() => import('@/pages/Dashboard'))
+const Destinations = lazy(() => import('@/pages/Destinations'))
 
 function PageFallback() {
   return (
@@ -34,12 +39,42 @@ const router = createBrowserRouter([
     element: <Health />,
   },
   {
-    path: '/agent',
-    element: (
-      <Suspense fallback={<PageFallback />}>
-        <AgentChat />
-      </Suspense>
-    ),
+    path: '/login',
+    element: <Login />,
+  },
+  {
+    path: '/register',
+    element: <Register />,
+  },
+  {
+    // Rutas privadas: exigen sesion valida.
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: '/dashboard',
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <Dashboard />
+          </Suspense>
+        ),
+      },
+      {
+        path: '/destinos',
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <Destinations />
+          </Suspense>
+        ),
+      },
+      {
+        path: '/chat',
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <AgentChat />
+          </Suspense>
+        ),
+      },
+    ],
   },
 ])
 

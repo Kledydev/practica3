@@ -7,11 +7,22 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from app.api.routes import agent_preview, health
+from app.api.routes import agent_preview, auth, conversations, destinations, health
 
 api_router = APIRouter()
 
 api_router.include_router(health.router, prefix="/health", tags=["salud"])
+api_router.include_router(auth.router, prefix="/auth", tags=["autenticacion"])
+api_router.include_router(
+    conversations.router,
+    prefix="/conversations",
+    tags=["conversaciones"],
+)
+api_router.include_router(
+    destinations.router,
+    prefix="/destinations",
+    tags=["destinos"],
+)
 
 # Vista previa del agente (solo desarrollo, desactivada por defecto).
 api_router.include_router(

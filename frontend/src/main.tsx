@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import AppRouter from '@/router/AppRouter'
+import { useAuthStore } from '@/stores/authStore'
 import './index.css'
 
 const queryClient = new QueryClient({
@@ -15,6 +16,24 @@ const queryClient = new QueryClient({
   },
 })
 
+/**
+ * Revalida la sesion guardada al cargar la aplicacion.
+ *
+ * El token vive en localStorage, asi que puede haber caducado o haber sido
+ * revocado. Preguntar al backend es lo unico fiable: sin esta llamada, la
+ * aplicacion creeria que el usuario sigue dentro y las rutas privadas
+ * fallarian mas tarde con un error confuso.
+ */
+function SessionBootstrap({ children }: { children: React.ReactNode }) {
+  const restore = useAuthStore((estado) => estado.restore)
+
+  useEffect(() => {
+    void restore()
+  }, [restore])
+
+  return <>{children}</>
+}
+
 const container = document.getElementById('root')
 if (!container) {
   throw new Error('No se encontro el elemento #root en index.html')
@@ -23,7 +42,9 @@ if (!container) {
 createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <AppRouter />
+      <SessionBootstrap>
+        <AppRouter />
+      </SessionBootstrap>
     </QueryClientProvider>
   </StrictMode>,
 )

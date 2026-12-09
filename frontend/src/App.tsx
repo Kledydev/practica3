@@ -27,16 +27,22 @@ export default function App() {
 
       <div className="flex flex-wrap justify-center gap-3">
         <Link
-          to="/health"
+          to="/login"
           className="bg-globe-600 hover:bg-globe-700 rounded-full px-6 py-3 font-medium text-white transition-colors"
         >
-          Estado del backend
+          Iniciar sesion
         </Link>
         <Link
-          to="/agent"
+          to="/register"
           className="bg-white text-globe-800 hover:bg-globe-50 rounded-full px-6 py-3 font-medium shadow-sm transition-colors"
         >
-          Probar el agente turistico
+          Crear cuenta
+        </Link>
+        <Link
+          to="/health"
+          className="bg-globe-900/5 text-globe-800 hover:bg-globe-100 rounded-full px-6 py-3 font-medium transition-colors"
+        >
+          Estado del backend
         </Link>
       </div>
     </div>
