@@ -10,15 +10,22 @@ from langchain_core.tools import BaseTool
 
 from app.core.logging import get_logger
 from app.tools.documents import buscar_documentos
+from app.tools.geocoding import buscar_destino
+from app.tools.places import buscar_lugares
 from app.tools.weather import consultar_clima
 
 logger = get_logger(__name__)
 
-# Herramientas disponibles. La FASE 7 anadira los puntos de interes y el
-# geocodificador de Nominatim.
+# Herramientas disponibles:
+#   - buscar_documentos: base de conocimientos (RAG).
+#   - consultar_clima: Open-Meteo.
+#   - buscar_lugares: Wikipedia geolocalizada (monumentos, museos, playas).
+#   - buscar_destino: Open-Meteo Geocoding / Nominatim.
 _ALL_TOOLS: list[BaseTool] = [
     buscar_documentos,
     consultar_clima,
+    buscar_lugares,
+    buscar_destino,
 ]
 
 

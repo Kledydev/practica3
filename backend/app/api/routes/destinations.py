@@ -9,10 +9,11 @@ from __future__ import annotations
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
-from app.auth.dependencies import DbSession
+from app.auth.dependencies import CurrentUser, DbSession
 from app.core.logging import get_logger
 from app.database.session import session_scope
 from app.models.destination import Destination
+from app.tools.geo import search_destinations
 
 logger = get_logger(__name__)
 
@@ -46,6 +47,22 @@ def list_regions(country: str = Query(..., min_length=2, max_length=2)) -> list[
             .order_by(Destination.region)
         )
         return [fila[0] for fila in db.execute(statement).all()]
+
+
+@router.get("/search")
+def search(
+    current_user: CurrentUser,
+    q: str = Query(..., min_length=2, max_length=120),
+    country_code: str | None = Query(default=None, min_length=2, max_length=2),
+    limit: int = Query(default=5, ge=1, le=10),
+) -> list[dict[str, object]]:
+    """Busca destinos por nombre contra OpenStreetMap / Open-Meteo.
+
+    Requiere sesion: cada busqueda puede consumir cuota de Nominatim, asi que
+    no se expone como endpoint publico.
+    """
+    logger.info("Busqueda de destino: %r (pais=%s)", q, country_code)
+    return [lugar.to_dict() for lugar in search_destinations(q, country_code, limit)]
 
 
 @router.get("/cities")
