@@ -347,15 +347,14 @@ GLOBEGUIDE-AI/
 │   │   ├── components/
 │   │   │   ├── chat/                  # MessageBubble.tsx, ChatInput.tsx, SourceList.tsx,
 │   │   │   │                          # TypingIndicator.tsx, ScopeBadge.tsx
-│   │   │   ├── layout/                # AppSidebar.tsx, TopBar.tsx, MobileNav.tsx, ProtectedRoute.tsx
+│   │   │   ├── layout/                # AppShell.tsx, ProtectedRoute.tsx
 │   │   │   ├── destination/           # CountrySelect.tsx, RegionSelect.tsx, CitySelect.tsx
 │   │   │   ├── documents/             # UploadZone.tsx, DocumentTable.tsx, DocumentBadge.tsx
 │   │   │   └── ui/                    # Button.tsx, Input.tsx, Select.tsx, Card.tsx,
 │   │   │                              # Modal.tsx, Spinner.tsx, Toast.tsx, EmptyState.tsx
 │   │   ├── pages/                     # Landing.tsx, Login.tsx, Register.tsx, Dashboard.tsx,
-│   │   │                              # Destinations.tsx, Documents.tsx, AgentChat.tsx,
-│   │   │                              # Health.tsx
-│   │   ├── layouts/                   # AuthLayout.tsx, DashboardLayout.tsx
+│   │   │                              # Profile.tsx, Destinations.tsx, Documents.tsx,
+│   │   │                              # AgentChat.tsx, Health.tsx
 │   │   ├── services/                  # apiClient.ts, authService.ts, conversationService.ts,
 │   │   │                              # documentService.ts, destinationService.ts
 │   │   ├── stores/                    # authStore.ts (zustand), destinationStore.ts
@@ -620,10 +619,10 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 | Embeddings `gemini-embedding-2` | ✅ 768 dimensiones, norma 1.0000 (ya normalizado) |
 | Dependencias del backend | ✅ 30 paquetes resueltos sin conflictos |
 | Dependencias del frontend | ✅ 303 paquetes, TypeScript compila en modo estricto |
-| Build de producción frontend | ✅ 2696 módulos, bundle en `dist/` (~533 kB, 165 kB gzip) |
+| Build de producción frontend | ✅ 3524 módulos, bundle en `dist/` (~533 kB, 165 kB gzip) |
 
 > **Estado final (10/12/2026):** las 12 fases están implementadas y
-> verificadas. La suite completa tiene **84 pruebas** y el frontend compila sin
+> verificadas. La suite completa tiene **90 pruebas** y el frontend compila sin
 > errores de tipos. El informe final está en
 > [`informe-final.md`](informe-final.md).
 

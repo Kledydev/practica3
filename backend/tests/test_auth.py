@@ -225,6 +225,120 @@ def test_me_devuelve_el_usuario_autenticado(usuario_a) -> None:
     assert response.json()["email"] == usuario_a["user"]["email"]
 
 
+# --- Perfil y seguridad ---------------------------------------------------
+
+def test_actualizar_nombre_del_perfil(usuario_a) -> None:
+    """El propietario puede cambiar su nombre visible."""
+    response = client.patch(
+        "/api/auth/me",
+        json={"full_name": "  Ada   Lovelace  "},
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["full_name"] == "Ada Lovelace"
+
+    perfil = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert perfil.json()["full_name"] == "Ada Lovelace"
+
+
+def test_actualizar_perfil_vacio_deja_none(usuario_a) -> None:
+    """Un nombre vacio se normaliza a `None`, no a cadena vacia."""
+    response = client.patch(
+        "/api/auth/me",
+        json={"full_name": "   "},
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["full_name"] is None
+
+
+def test_perfil_exige_autenticacion() -> None:
+    """Sin token no se puede modificar el perfil ni la contrasena."""
+    assert client.patch("/api/auth/me", json={"full_name": "Anon"}).status_code == 401
+    assert (
+        client.post(
+            "/api/auth/me/password",
+            json={"current_password": "x1234567", "new_password": "y1234567"},
+        ).status_code
+        == 401
+    )
+
+
+def test_cambiar_contrasena_permite_login_con_la_nueva(usuario_a) -> None:
+    """Tras el cambio, la nueva contrasena funciona y la anterior no."""
+    nueva = _contrasena_aleatoria()
+
+    response = client.post(
+        "/api/auth/me/password",
+        json={
+            "current_password": usuario_a["password"],
+            "new_password": nueva,
+        },
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert response.status_code == 200
+    assert response.json()["ok"] is True
+
+    con_nueva = client.post(
+        "/api/auth/login",
+        json={"email": usuario_a["user"]["email"], "password": nueva},
+    )
+    assert con_nueva.status_code == 200
+
+    con_anterior = client.post(
+        "/api/auth/login",
+        json={"email": usuario_a["user"]["email"], "password": usuario_a["password"]},
+    )
+    assert con_anterior.status_code == 401
+
+
+def test_cambiar_contrasena_rechaza_actual_incorrecta(usuario_a) -> None:
+    """La contrasena actual incorrecta devuelve 422, no un 401 de sesion."""
+    response = client.post(
+        "/api/auth/me/password",
+        json={
+            "current_password": f"{usuario_a['password']}X",
+            "new_password": _contrasena_aleatoria(),
+        },
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_current_password"
+
+    # La sesion y la contrasena original siguen siendo validas
+    assert (
+        client.get(
+            "/api/auth/me",
+            headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+        ).status_code
+        == 200
+    )
+
+
+def test_cambiar_contrasena_valida_las_reglas(usuario_a) -> None:
+    """Se rechazan contrasenas debiles o identicas a la actual."""
+    debil = client.post(
+        "/api/auth/me/password",
+        json={"current_password": usuario_a["password"], "new_password": "sololetras"},
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert debil.status_code == 422
+
+    igual = client.post(
+        "/api/auth/me/password",
+        json={
+            "current_password": usuario_a["password"],
+            "new_password": usuario_a["password"],
+        },
+        headers={"Authorization": f"Bearer {usuario_a['access_token']}"},
+    )
+    assert igual.status_code == 422
+    assert igual.json()["code"] == "same_password"
+
+
 def test_conversaciones_exigen_autenticacion() -> None:
     """Las conversaciones son privadas: sin token no hay acceso."""
     response = client.get("/api/conversations")

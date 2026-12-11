@@ -87,6 +87,49 @@ class AuthResponse(BaseModel):
     expires_in: int
 
 
+class ProfileUpdateRequest(BaseModel):
+    """Cambios permitidos en el perfil propio.
+
+    El correo y el nombre de usuario son identificadores estables: no se
+    editan desde la interfaz. Solo se actualiza el nombre visible.
+    """
+
+    full_name: str | None = Field(default=None, max_length=160)
+
+    @field_validator("full_name")
+    @classmethod
+    def nombre_normalizado(cls, valor: str | None) -> str | None:
+        if valor is None:
+            return None
+        # Se colapsan espacios y se guarda `None` si el campo queda vacio:
+        # el frontend muestra entonces el nombre de usuario.
+        limpio = " ".join(valor.split())
+        return limpio or None
+
+
+class PasswordChangeRequest(BaseModel):
+    """Cambio de contrasena con verificacion de la actual."""
+
+    current_password: str = Field(..., min_length=1, max_length=128)
+    new_password: str = Field(..., min_length=PASSWORD_MIN_LENGTH, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def nueva_contrasena_valida(cls, valor: str) -> str:
+        if not any(c.isalpha() for c in valor):
+            raise ValueError("La contrasena debe incluir al menos una letra.")
+        if not any(c.isdigit() for c in valor):
+            raise ValueError("La contrasena debe incluir al menos un numero.")
+        return valor
+
+
+class PasswordChangeResponse(BaseModel):
+    """Confirmacion del cambio de contrasena."""
+
+    ok: bool = True
+    detail: str = "Contrasena actualizada correctamente."
+
+
 class LogoutResponse(BaseModel):
     """Respuesta del cierre de sesion."""
 

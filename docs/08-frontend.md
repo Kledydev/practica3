@@ -22,7 +22,9 @@ Tailwind 4**, conectada al backend real (no a datos de ejemplo):
 
 ```
 frontend/src/
-├── components/layout/ProtectedRoute.tsx   # guarda de rutas privadas
+├── components/layout/
+│   ├── AppShell.tsx          # barra lateral, cabecera y tarjeta de perfil
+│   └── ProtectedRoute.tsx    # guarda de rutas privadas
 ├── hooks/
 │   ├── useConversations.ts   # lista, detalle, crear, borrar, enviar
 │   ├── useDestinations.ts    # catalogo + busqueda externa
@@ -31,7 +33,8 @@ frontend/src/
 ├── pages/
 │   ├── Landing.tsx           # presentación con globo ASCII interactivo
 │   ├── Login.tsx / Register.tsx
-│   ├── Dashboard.tsx
+│   ├── Dashboard.tsx         # destino, métricas, hilos y base documental
+│   ├── Profile.tsx           # cuenta, seguridad y sesión
 │   ├── Destinations.tsx
 │   ├── Documents.tsx
 │   └── AgentChat.tsx
@@ -61,10 +64,11 @@ frontend/src/
 | `/` | público | Presentación con globo terráqueo en ASCII |
 | `/login`, `/register` | público | Autenticación |
 | `/health` | público | Estado del backend |
-| `/dashboard` | JWT | Panel del usuario |
+| `/dashboard` | JWT | Panel: destino, métricas, hilos y base documental |
+| `/perfil` | JWT | Cuenta, seguridad y sesión |
 | `/destinos` | JWT | Selector de destino + búsqueda |
 | `/documentos` | JWT | Base de conocimientos |
-| `/chat` | JWT | Conversaciones y chat |
+| `/chat` | JWT | Conversaciones y chat (`?conversacion=<id>` abre un hilo) |
 
 `ProtectedRoute` comprueba la sesión restaurada y redirige a `/login`.
 
@@ -96,6 +100,26 @@ romper el lenguaje visual del resto de la página.
 - El resto de la página presenta las cuatro capacidades, el flujo de un turno
   con una respuesta de ejemplo y los accesos a login/registro.
 
+### 3.2 Panel y perfil
+
+`AppShell.tsx` da al área privada una barra lateral con Panel, Destinos,
+Conversaciones y Documentos. La tarjeta inferior abre `/perfil`, que
+concentra los ajustes de la cuenta; no hay un acceso de configuración en la
+navegación principal. En móvil la barra se convierte en una fila de accesos.
+
+`Dashboard.tsx` cruza conversaciones y documentos para mostrar:
+
+- el destino activo (se recupera de la conversación más reciente si Zustand
+  está vacío tras el login);
+- métricas reales: conversaciones, mensajes, documentos y fragmentos;
+- conversaciones recientes con enlace directo a `/chat?conversacion=<id>`;
+- los últimos documentos indexados y el acceso a la base de conocimientos.
+
+`Profile.tsx` permite cambiar el nombre visible (`PATCH /api/auth/me`),
+cambiar la contraseña (`POST /api/auth/me/password`), consultar los datos de
+la cuenta y cerrar la sesión. La contraseña actual se verifica y un error no
+cierra la sesión: el backend responde 422, no 401.
+
 ---
 
 ## 4. Chat persistente
@@ -103,6 +127,8 @@ romper el lenguaje visual del resto de la página.
 `AgentChat.tsx`:
 
 - barra lateral con las conversaciones del usuario (título, renombrar y borrar);
+- `?conversacion=<id>` abre un hilo concreto desde el panel y mantiene la URL
+  sincronizada al cambiar de conversación;
 - historial cargado desde `GET /api/conversations/{id}`;
 - envío a `POST /api/conversations/{id}/messages`;
 - burbujas de usuario y de agente; Markdown con GFM;

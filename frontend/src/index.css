@@ -66,6 +66,15 @@
     scrollbar-width: thin;
     scrollbar-color: var(--color-globe-300) transparent;
   }
+
+  /* Fila de accesos movil: se desliza sin dibujar barra. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */

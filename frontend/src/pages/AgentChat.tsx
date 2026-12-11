@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { MessageSquarePlus, Pencil, Send, Trash2, MapPin } from 'lucide-react'
@@ -138,8 +138,13 @@ function BurbujaAgente({ mensaje }: { mensaje: Message }) {
 export default function AgentChat() {
   const destino = useDestinationStore((estado) => estado.destination)
   const setDestination = useDestinationStore((estado) => estado.setDestination)
+  const [parametros, setParametros] = useSearchParams()
   const { data: conversaciones, isLoading } = useConversations()
-  const [activaId, setActivaId] = useState<string | null>(null)
+  // `?conversacion=<id>` permite abrir un hilo concreto desde el panel o un
+  // enlace compartido. Sin parametro se elige la conversacion mas reciente.
+  const [activaId, setActivaId] = useState<string | null>(
+    parametros.get('conversacion'),
+  )
   const { data: detalle, isLoading: cargandoHistorial } = useConversation(activaId)
 
   const crear = useCreateConversation()
@@ -192,10 +197,19 @@ export default function AgentChat() {
       // Sincroniza la seleccion con la lista que devuelve el servidor (por
       // ejemplo, tras borrar la conversacion activa). No es estado derivable:
       // `activaId` tambien cambia al crear o elegir una conversacion.
+      const primera = conversaciones[0]?.id ?? null
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActivaId(conversaciones[0]?.id ?? null)
+      setActivaId(primera)
+      if (primera) {
+        setParametros({ conversacion: primera }, { replace: true })
+      }
     }
-  }, [conversaciones, activaId])
+  }, [conversaciones, activaId, setParametros])
+
+  function seleccionarConversacion(id: string | null) {
+    setActivaId(id)
+    setParametros(id ? { conversacion: id } : {}, { replace: true })
+  }
 
   async function nuevaConversacion() {
     setAviso(null)
@@ -206,7 +220,7 @@ export default function AgentChat() {
         region: destino.region ?? undefined,
         city: destino.city ?? undefined,
       })
-      setActivaId(conversacion.id)
+      seleccionarConversacion(conversacion.id)
     } catch {
       setAviso('No se pudo crear la conversacion.')
     }
@@ -229,7 +243,7 @@ export default function AgentChat() {
           city: destino.city ?? undefined,
         })
         conversacionId = conversacion.id
-        setActivaId(conversacionId)
+        seleccionarConversacion(conversacionId)
       }
       await enviar.mutateAsync({ conversationId: conversacionId, content: contenido })
     } catch (error) {
@@ -244,7 +258,7 @@ export default function AgentChat() {
   async function borrarConversacion(id: string) {
     if (!window.confirm('¿Borrar esta conversacion y su memoria?')) return
     await eliminar.mutateAsync(id)
-    if (activaId === id) setActivaId(null)
+    if (activaId === id) seleccionarConversacion(null)
   }
 
   async function renombrarConversacion(id: string, actual: string) {
@@ -287,7 +301,7 @@ export default function AgentChat() {
             {conversaciones?.map((conversacion) => (
               <li key={conversacion.id} className="group flex items-center gap-1">
                 <button
-                  onClick={() => setActivaId(conversacion.id)}
+                  onClick={() => seleccionarConversacion(conversacion.id)}
                   className={`flex-1 truncate rounded-lg px-2.5 py-2 text-left text-sm transition-colors ${
                     conversacion.id === activaId
                       ? 'bg-globe-100 text-globe-900 font-medium'

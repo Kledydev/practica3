@@ -342,6 +342,8 @@ conversación de Neon. Base de datos verificada: **0 usuarios**.
 | POST | `/api/auth/login` | — | Inicia sesión |
 | POST | `/api/auth/logout` | ✅ | Cierra sesión |
 | GET | `/api/auth/me` | ✅ | Perfil del usuario autenticado |
+| PATCH | `/api/auth/me` | ✅ | Actualiza el nombre visible del perfil |
+| POST | `/api/auth/me/password` | ✅ | Cambia la contraseña verificando la actual |
 | GET | `/api/conversations` | ✅ | Conversaciones del usuario |
 | POST | `/api/conversations` | ✅ | Crea una conversación |
 | GET | `/api/conversations/{id}` | ✅ | Conversación con su historial |

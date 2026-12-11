@@ -4,6 +4,8 @@
 - `POST /api/auth/login` — inicia sesion.
 - `POST /api/auth/logout` — cierra sesion.
 - `GET  /api/auth/me` — perfil del usuario autenticado.
+- `PATCH /api/auth/me` — actualiza el nombre visible del perfil.
+- `POST /api/auth/me/password` — cambia la contrasena.
 
 El cierre de sesion es del lado del cliente (el navegador borra el token): el
 JWT es stateless y no hay lista de revocacion. El endpoint existe para que el
@@ -21,10 +23,18 @@ from app.schemas.auth import (
     AuthResponse,
     LoginRequest,
     LogoutResponse,
+    PasswordChangeRequest,
+    PasswordChangeResponse,
+    ProfileUpdateRequest,
     RegisterRequest,
     UserRead,
 )
-from app.services.user_service import authenticate_user, register_user
+from app.services.user_service import (
+    authenticate_user,
+    change_password,
+    register_user,
+    update_profile,
+)
 
 logger = get_logger(__name__)
 
@@ -70,3 +80,27 @@ def logout(current_user: CurrentUser) -> LogoutResponse:
 def read_profile(current_user: CurrentUser) -> UserRead:
     """Devuelve el perfil del usuario autenticado."""
     return UserRead.model_validate(current_user)
+
+
+@router.patch("/me", response_model=UserRead)
+def edit_profile(
+    payload: ProfileUpdateRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> UserRead:
+    """Actualiza el nombre visible del usuario autenticado."""
+    usuario = update_profile(db, current_user, payload.full_name)
+    logger.info("Perfil actualizado: %s", usuario.username)
+    return UserRead.model_validate(usuario)
+
+
+@router.post("/me/password", response_model=PasswordChangeResponse)
+def edit_password(
+    payload: PasswordChangeRequest,
+    current_user: CurrentUser,
+    db: DbSession,
+) -> PasswordChangeResponse:
+    """Cambia la contrasena verificando la actual."""
+    change_password(db, current_user, payload.current_password, payload.new_password)
+    logger.info("Contrasena actualizada: %s", current_user.username)
+    return PasswordChangeResponse()

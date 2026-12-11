@@ -94,7 +94,7 @@ cd frontend
 npm run build
 ```
 
-Resultado real: `tsc --noEmit` sin errores, `vite build` con 2696 módulos
+Resultado real: `tsc --noEmit` sin errores, `vite build` con 3524 módulos
 transformados y bundle generado en `dist/` (chat en un chunk diferido de
 ~175 kB por `react-markdown`).
 
@@ -110,26 +110,26 @@ sin errores ni avisos.
 
 | Comando | Resultado |
 |---------|-----------|
-| `pytest -m "not network"` | **75 passed**, 9 deselected |
-| `pytest -m network` | **9 passed** |
-| `pytest` (todo) | **84 passed en 273.50 s** |
+| `pytest -m "not network"` | **81 passed en 230.27 s**, 9 deselected |
+| `pytest -m network` | **9 passed en 74.03 s** |
+| `pytest` (todo) | **90 passed** (81 + 9) |
 | `npm run build` | tipos + bundle OK |
 
 Distribución:
 
 | Archivo | Pruebas | Qué cubre |
 |---------|---------|-----------|
-| `tests/test_auth.py` | 20 | registro, login, JWT, hash bcrypt, aislamiento entre usuarios, CRUD de conversaciones |
+| `tests/test_auth.py` | 26 | registro, login, JWT, hash bcrypt, perfil y cambio de contraseña, aislamiento, CRUD de conversaciones |
 | `tests/test_agent.py` | 11 | prompt, contexto geográfico, registro de herramientas, tool calling real |
 | `tests/test_conversations.py` | 7 | chat persistente, título automático, 404 ajeno, 401, 422, borrado, memoria real |
 | `tests/test_documents.py` | 5 | subida, duplicado 409, formato 422, 401, estadísticas |
 | `tests/test_health.py` | 7 | raíz, health real, pgvector, alias, OpenAPI, 404 |
 | `tests/test_rag.py` | 18 | extracción, chunking, SHA-256, fuentes, alcance progresivo, ingesta real |
 | `tests/test_tools.py` | 16 | registro, filtros, fallback, caché, validación de país, ruido de Wikipedia, red real |
-| **Total** | **84** | |
+| **Total** | **90** | |
 
 Las 9 pruebas `network` son las que llaman a Gemini, Open-Meteo, Nominatim o
-Wikipedia. Las 75 restantes usan Postgres/Neon real y sustituyen solo el
+Wikipedia. Las 81 restantes usan Postgres/Neon real y sustituyen solo el
 proveedor externo, de modo que la suite local sigue siendo significativa.
 
 ### 2.2 Cómo reproducir
@@ -159,7 +159,7 @@ protegidas, y se añade la preparación de despliegue.
 | # | Punto | Evidencia | Estado |
 |---|-------|-----------|--------|
 | 1 | Registro con email y contraseña | `test_registro_devuelve_token_y_usuario`, `verify_chat.py` | ✅ |
-| 2 | Login y logout | `test_login_correcto`, `test_logout_requiere_autenticacion` | ✅ |
+| 2 | Login y logout | `test_login_correcto`, `test_logout_requiere_autenticacion`, `test_cambiar_contrasena_permite_login_con_la_nueva` | ✅ |
 | 3 | Rutas protegidas | `ProtectedRoute`, `test_me_sin_token_devuelve_401`, `test_conversaciones_exigen_autenticacion` | ✅ |
 | 4 | Aislamiento por usuario | `test_usuario_b_no_ve_las_conversaciones_de_a`, `test_chat_fuera_del_propietario_devuelve_404` | ✅ |
 | 5 | País → Región → Ciudad | `Destinations.tsx`, catálogo de 89 destinos, `verify_tools.py` (Nominatim) | ✅ |
@@ -172,7 +172,7 @@ protegidas, y se añade la preparación de despliegue.
 | 12 | Carga de documentos | `test_subida_listado_detalle_y_borrado`, `verify_upload.py` | ✅ |
 | 13 | Herramientas externas | `verify_tools.py`: clima, geocodificación y 8 lugares de Wikipedia | ✅ |
 | 14 | Memoria persistente | `verify_memory.py`: recuerda tras conexión nueva, aísla hilos y borra | ✅ |
-| 15 | Seguridad | bcrypt, JWT, Pydantic, CORS explícito, `.env` fuera de Git | ✅ |
+| 15 | Seguridad | bcrypt, JWT, Pydantic, CORS explícito, `.env` fuera de Git; perfil editable y cambio de contraseña con verificación (`test_actualizar_nombre_del_perfil`, `test_cambiar_contrasena_rechaza_actual_incorrecta`) | ✅ |
 | 16 | Despliegue preparado | `render.yaml`, `Dockerfile`, `vercel.json`, `docs/09-despliegue.md` | ✅ (configuración) |
 
 > El punto 16 queda **preparado y documentado**, pero la URL pública requiere

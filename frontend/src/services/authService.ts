@@ -27,6 +27,23 @@ export async function fetchProfile(): Promise<User> {
   return data
 }
 
+/** Actualiza el nombre visible del usuario autenticado. */
+export async function updateProfile(fullName: string | null): Promise<User> {
+  const { data } = await apiClient.patch<User>('/auth/me', { full_name: fullName })
+  return data
+}
+
+/** Cambia la contrasena tras verificar la actual. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await apiClient.post('/auth/me/password', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  })
+}
+
 /** Guarda el token en el almacenamiento local. */
 export function storeToken(token: string): void {
   localStorage.setItem(TOKEN_STORAGE_KEY, token)

@@ -21,6 +21,7 @@ const AgentChat = lazy(() => import('@/pages/AgentChat'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Destinations = lazy(() => import('@/pages/Destinations'))
 const Documents = lazy(() => import('@/pages/Documents'))
+const Profile = lazy(() => import('@/pages/Profile'))
 
 function PageFallback() {
   return (
@@ -80,6 +81,14 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageFallback />}>
             <AgentChat />
+          </Suspense>
+        ),
+      },
+      {
+        path: '/perfil',
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <Profile />
           </Suspense>
         ),
       },

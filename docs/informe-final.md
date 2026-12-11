@@ -27,10 +27,11 @@ Cada conversación conserva su historial visible y su memoria de trabajo en
 Neon, de modo que el contexto sobrevive a recargas de la página y a reinicios
 del backend. Las conversaciones están aisladas por `user_id`.
 
-**Estado:** las 12 fases están implementadas. La suite tiene **84 pruebas**
-(75 locales + 9 con red) y todas pasan. El frontend compila sin errores de
-tipos. La configuración de despliegue está lista; la URL pública es el único
-entregable que depende de las cuentas de Vercel/Render del autor.
+**Estado:** las 12 fases están implementadas. La suite tiene **90 pruebas**
+(81 locales + 9 con red) y todas pasan. El frontend compila sin errores de
+tipos. La configuración de despliegue está lista; la URL pública y el vídeo de
+demostración son los entregables que dependen de las cuentas y la grabación
+del autor.
 
 ---
 
@@ -135,10 +136,10 @@ La matriz completa de los **16 puntos de verificación** está en
 ### 5.2 Resultados
 
 ```text
-pytest                 84 passed en 273.50 s
-pytest -m "not network" 75 passed
+pytest                 90 passed (81 locales + 9 con red)
+pytest -m "not network" 81 passed
 pytest -m network        9 passed
-npm run build           tsc OK + 2696 modulos, bundle en dist/
+npm run build           tsc OK + 3524 modulos, bundle en dist/
 ```
 
 Scripts de verificación ejecutados con salida real:
@@ -157,6 +158,68 @@ globo ASCII (rotación automática y arrastre), registro, panel, selección de
 destino, búsqueda de «Montañita, Ecuador», chat con dos turnos, panel de
 fuentes, renombrado, recarga con historial y borrado. Sin errores en la
 consola del navegador.
+
+El panel privado se rediseñó y se verificó con datos reales: destino activo,
+2 conversaciones, 6 mensajes, 3 documentos y 9 fragmentos; enlaces directos a
+cada hilo (`/chat?conversacion=<id>`) y últimos documentos indexados. En
+`/perfil` se cambió el nombre y la contraseña de una cuenta temporal, se
+comprobó el inicio de sesión con la nueva clave y se eliminó la cuenta al
+terminar. La configuración de la cuenta vive en el perfil, no en la
+navegación principal.
+
+### 5.4 Capturas de las pruebas
+
+Las capturas se tomaron el **10 de diciembre de 2026** contra Neon, Gemini,
+Open-Meteo, Wikipedia y el backend local (`http://localhost:8000`). La cuenta
+`docente@globeguide.ai` conserva estas conversaciones en su historial.
+
+**RAG con fuentes.** La pregunta pide un itinerario de tres días. El agente
+declara el alcance (`ciudad: Portoviejo, Ecuador`), responde con el documento
+«Portoviejo, capital de Manabi» y despliega las **tres fuentes** con su
+similitud coseno (0,62 · 0,60 · 0,57).
+
+![RAG: respuesta con alcance y tres fuentes documentales](capturas/01-rag.png)
+
+**Herramienta externa.** La segunda pregunta pide el clima real. El agente
+decide llamar a `consultar_clima`, devuelve el pronóstico de Open-Meteo y el
+panel muestra una fuente de tipo **Herramienta** (`consultar_clima`), separada
+de las fuentes documentales.
+
+![Herramienta: pronóstico de Open-Meteo con su fuente](capturas/02-herramienta.png)
+
+**Historial persistente.** Tras recargar la página, el historial se recupera
+del backend y el destino se rehidrata desde la conversación. La barra lateral
+muestra dos conversaciones (una nueva vacía y la anterior); al abrir la
+anterior se recuperan todos sus mensajes.
+
+![Historial: dos conversaciones y la anterior reabierta tras recargar](capturas/03-historial.png)
+
+**Continuación con memoria.** En la conversación reabierta se pregunta por un
+plan bajo techo si llueve. El agente recuerda el itinerario y el pronóstico
+anteriores, y responde sin que se le repita el contexto: la memoria del
+`thread_id` funciona.
+
+![Continuación: el agente usa el contexto de los turnos anteriores](capturas/04-continuacion.png)
+
+**Aislamiento entre dos usuarios.** El usuario `segundo@globeguide.ai` inicia
+sesión y ve su historial vacío, aunque la cuenta docente tiene dos
+conversaciones. La API confirma el aislamiento: al pedir la conversación de
+otro usuario devuelve `404`, no `403`, para no revelar que existe.
+
+![Segundo usuario: historial propio vacío](capturas/05-otro-usuario.png)
+
+```json
+{"detail":"La conversacion no existe.","code":"conversation_not_found"}
+```
+
+**Panel y perfil.** El panel reúne el destino activo, métricas reales,
+conversaciones recientes con enlace directo a cada hilo y los últimos
+documentos indexados. La configuración de la cuenta se concentra en el
+perfil, accesible desde la tarjeta inferior de la barra lateral.
+
+![Panel: destino, métricas, hilos recientes y base documental](capturas/06-panel.png)
+
+![Perfil: datos de la cuenta, seguridad y sesión](capturas/07-perfil.png)
 
 ---
 

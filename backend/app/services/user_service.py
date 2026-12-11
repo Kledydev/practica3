@@ -8,7 +8,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.password import hash_password, verify_password
-from app.core.exceptions import AuthenticationError, ConflictError
+from app.core.exceptions import AuthenticationError, ConflictError, ValidationError
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
 
@@ -56,6 +56,41 @@ def register_user(db: Session, payload: RegisterRequest) -> User:
         full_name=(payload.full_name or "").strip() or None,
         is_active=True,
     )
+    db.add(usuario)
+    db.commit()
+    db.refresh(usuario)
+    return usuario
+
+
+def update_profile(db: Session, usuario: User, full_name: str | None) -> User:
+    """Actualiza el nombre visible del usuario autenticado."""
+    usuario.full_name = full_name
+    db.add(usuario)
+    db.commit()
+    db.refresh(usuario)
+    return usuario
+
+
+def change_password(
+    db: Session, usuario: User, current_password: str, new_password: str
+) -> User:
+    """Cambia la contrasena tras verificar la actual.
+
+    Se usa `ValidationError` (422) y no `AuthenticationError` (401) a
+    proposito: un 401 haria que el cliente interpretase que la sesion caduco
+    y cerrase la sesion del usuario.
+    """
+    if not verify_password(current_password, usuario.password_hash):
+        raise ValidationError(
+            "La contrasena actual no es correcta.", "invalid_current_password"
+        )
+    if verify_password(new_password, usuario.password_hash):
+        raise ValidationError(
+            "La nueva contrasena debe ser distinta de la actual.",
+            "same_password",
+        )
+
+    usuario.password_hash = hash_password(new_password)
     db.add(usuario)
     db.commit()
     db.refresh(usuario)

@@ -27,6 +27,9 @@ GlobeGuide AI es un guía turístico digital internacional. El usuario seleccion
   o recomendaciones generales del propio agente.
 - **Se presenta sola**: la portada dibuja un globo terráqueo en arte ASCII que
   gira y se puede arrastrar, sin canvas, WebGL ni imágenes externas.
+- **Organiza el viaje**: el panel reúne el destino activo, métricas reales,
+  conversaciones recientes, la base documental y un perfil con los ajustes de
+  cuenta y seguridad.
 - **Se niega a inventar**: cuando no hay documentos para la ciudad, lo dice y amplía
   el alcance a región o país, indicando siempre el nivel de la información.
 
@@ -77,8 +80,8 @@ GLOBEGUIDE-AI/
 │   └── tests/                # pytest
 ├── frontend/                 # SPA React + Vite + TypeScript
 │   └── src/
-│       ├── components/       # chat, layout, destination, documents, ui
-│       ├── pages/            # Landing, Login, Register, Dashboard, Chat, ...
+│       ├── components/       # AppShell, chat, layout, destination, documents, ui
+│       ├── pages/            # Landing, Login, Register, Dashboard, Profile, Chat, ...
 │       ├── services/         # cliente HTTP tipado
 │       ├── stores/           # zustand (auth, destino)
 │       ├── types/            # contrato con el backend
@@ -173,8 +176,8 @@ cd backend
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest                    # 84 pruebas (incluye 9 con red)
-.\.venv\Scripts\python.exe -m pytest -m "not network"   # 75 pruebas locales
+.\.venv\Scripts\python.exe -m pytest                    # 90 pruebas (incluye 9 con red)
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # 81 pruebas locales
 cd ..\frontend
 npm run build                                           # incluye tsc --noEmit
 npm run lint                                            # ESLint 10 (flat config)
@@ -264,12 +267,46 @@ respuesta vacía en lugar de rellenar con documentos de otro país.
 
 Documentación detallada: [`docs/05-rag.md`](docs/05-rag.md).
 
+### Decisiones de chunking
+
+La fragmentación usa `RecursiveCharacterTextSplitter` con **1.000 caracteres de
+tamaño y 200 de solapamiento** (20 %), configurables con `RAG_CHUNK_SIZE` y
+`RAG_CHUNK_OVERLAP`:
+
+- **1.000 caracteres ≈ 250-300 tokens** en español. Cabe de sobra en el límite
+  de `gemini-embedding-2`, pero sigue siendo un pasaje con contexto suficiente
+  (un párrafo o dos) para que el LLM cite sin perder el hilo.
+- **200 caracteres de solapamiento** evitan que una frase partida en el borde
+  quede sin contexto en ninguno de los dos fragmentos, sin disparar el número
+  de vectores duplicados.
+- Los separadores bajan en cascada: párrafo → línea → frase (`. `, `; `, `, `)
+  → espacio → carácter. Así los cortes respetan la estructura natural del
+  documento antes de partir por longitud.
+- Se usa longitud en caracteres, no en tokens, para que el tamaño sea
+  determinista e independiente del tokenizador del modelo.
+- Cada fragmento hereda los metadatos del documento (`country_code`, `region`,
+  `city`, `category`, `language`, `doc_name`, `source`), lo que permite el
+  fallback ciudad → región → país → global.
+- Los fragmentos se generan una sola vez por documento: el SHA-256 evita
+  duplicados y el solapamiento solo actúa dentro de cada archivo.
+
+Con los documentos de ejemplo, el resultado real es de **3 fragmentos por
+documento** (593-989 caracteres en `ecuador.md`, 544-851 en `manabi.md` y
+546-965 en `portoviejo.md`). La recuperación pide `RAG_TOP_K=6` fragmentos y
+descarta los que superan una distancia coseno de `0.75`; el índice HNSW usa
+`vector_cosine_ops` sobre 768 dimensiones.
+
 ### Sesion de usuario
 
 `http://localhost:5173/register` crea una cuenta y `http://localhost:5173/login`
 inicia sesion. El token se guarda en `localStorage` y se revalida contra
-`/api/auth/me` al cargar la aplicacion. Las rutas `/dashboard`, `/destinos` y
-`/chat` exigen una sesion valida.
+`/api/auth/me` al cargar la aplicacion. Las rutas `/dashboard`, `/perfil`,
+`/destinos` y `/chat` exigen una sesion valida.
+
+El perfil (`/perfil`) concentra los ajustes de la cuenta: nombre visible
+(`PATCH /api/auth/me`), cambio de contrasena con verificacion de la actual
+(`POST /api/auth/me/password`) y cierre de sesion. El correo y el nombre de
+usuario no se editan desde la interfaz.
 
 Cada usuario ve **solo** sus conversaciones: el backend filtra por `user_id`
 en cada consulta y devuelve 404 (no 403) si el recurso es de otro, para no

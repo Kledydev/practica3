@@ -15,6 +15,7 @@ import {
   readToken,
   register as registerRequest,
   storeToken,
+  updateProfile as updateProfileRequest,
 } from '@/services/authService'
 import type { AuthResponse, LoginPayload, RegisterPayload, User } from '@/types/api'
 
@@ -28,6 +29,8 @@ interface AuthState {
   login: (payload: LoginPayload) => Promise<void>
   register: (payload: RegisterPayload) => Promise<void>
   logout: () => Promise<void>
+  /** Actualiza el nombre visible y refresca el usuario en memoria. */
+  updateProfile: (fullName: string | null) => Promise<void>
   /** Revalida la sesion guardada. Se llama al montar la aplicacion. */
   restore: () => Promise<void>
   clear: () => void
@@ -70,6 +73,11 @@ export const useAuthStore = create<AuthState>((set) => ({
       clearToken()
       set({ user: null, token: null, isAuthenticated: false, isLoading: false })
     }
+  },
+
+  updateProfile: async (fullName) => {
+    const user = await updateProfileRequest(fullName)
+    set({ user })
   },
 
   restore: async () => {
