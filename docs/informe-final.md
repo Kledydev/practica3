@@ -46,7 +46,7 @@ entregable que depende de las cuentas de Vercel/Render del autor.
 | 6 | RAG: ingesta, chunking, embeddings y pgvector | ✅ | [`05-rag.md`](05-rag.md) |
 | 7 | Clima, lugares y geocodificación | ✅ | [`06-herramientas.md`](06-herramientas.md) |
 | 8 | Memoria `PostgresSaver` y chat persistente | ✅ | [`07-memoria.md`](07-memoria.md) |
-| 9 | Frontend TypeScript: rutas, chat y documentos | ✅ | [`08-frontend.md`](08-frontend.md) |
+| 9 | Frontend TypeScript: portada ASCII, rutas, chat y documentos | ✅ | [`08-frontend.md`](08-frontend.md) |
 | 10 | Integración tipada, errores y E2E | ✅ | [`10-pruebas.md`](10-pruebas.md) |
 | 11 | Suite completa y matriz de evidencias | ✅ | [`10-pruebas.md`](10-pruebas.md) |
 | 12 | Docker, Render, Vercel y documentación | ✅ configuración | [`09-despliegue.md`](09-despliegue.md) |
@@ -138,7 +138,7 @@ La matriz completa de los **16 puntos de verificación** está en
 pytest                 84 passed en 273.50 s
 pytest -m "not network" 75 passed
 pytest -m network        9 passed
-npm run build           tsc OK + 2694 modulos, bundle en dist/
+npm run build           tsc OK + 2696 modulos, bundle en dist/
 ```
 
 Scripts de verificación ejecutados con salida real:
@@ -152,10 +152,11 @@ Scripts de verificación ejecutados con salida real:
 
 ### 5.3 Prueba en navegador
 
-Flujo verificado en Chromium contra el backend y la base reales: registro,
-panel, selección de destino, búsqueda de «Montañita, Ecuador», chat con dos
-turnos, panel de fuentes, renombrado, recarga con historial y borrado. Sin
-errores en la consola del navegador.
+Flujo verificado en Chromium contra el backend y la base reales: portada con
+globo ASCII (rotación automática y arrastre), registro, panel, selección de
+destino, búsqueda de «Montañita, Ecuador», chat con dos turnos, panel de
+fuentes, renombrado, recarga con historial y borrado. Sin errores en la
+consola del navegador.
 
 ---
 

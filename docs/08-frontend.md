@@ -29,6 +29,7 @@ frontend/src/
 │   ├── useDocuments.ts       # documentos y estadisticas
 │   └── useHealth.ts
 ├── pages/
+│   ├── Landing.tsx           # presentación con globo ASCII interactivo
 │   ├── Login.tsx / Register.tsx
 │   ├── Dashboard.tsx
 │   ├── Destinations.tsx
@@ -38,6 +39,8 @@ frontend/src/
 ├── services/                 # axios tipado por dominio
 ├── stores/                   # zustand: auth + destino activo
 ├── types/api.ts              # contrato con Pydantic
+├── utils/asciiGlobe.ts       # proyección y sombreado del globo ASCII
+├── utils/landMask.ts         # mapa de tierra Natural Earth 144x72
 └── utils/validators.ts
 ```
 
@@ -55,7 +58,7 @@ frontend/src/
 
 | Ruta | Acceso | Pantalla |
 |------|--------|----------|
-| `/` | público | Presentación |
+| `/` | público | Presentación con globo terráqueo en ASCII |
 | `/login`, `/register` | público | Autenticación |
 | `/health` | público | Estado del backend |
 | `/dashboard` | JWT | Panel del usuario |
@@ -64,6 +67,28 @@ frontend/src/
 | `/chat` | JWT | Conversaciones y chat |
 
 `ProtectedRoute` comprueba la sesión restaurada y redirige a `/login`.
+
+### 3.1 Landing ASCII
+
+La portada (`Landing.tsx`) es una presentación del producto, no un formulario
+de acceso. Su pieza central es **ASCII.EARTH**, un globo terráqueo dibujado con
+caracteres:
+
+- `utils/landMask.ts` contiene una rejilla equirectangular de **144 × 72**
+  celdas generada a partir de Natural Earth 1:110m (dominio público). Se
+  versiona como texto: no hay peticiones de red ni imágenes externas.
+- `utils/asciiGlobe.ts` proyecta esa rejilla sobre una esfera ortográfica,
+  ilumina cada punto desde arriba a la izquierda y elige un carácter según la
+  intensidad. El océano usa trazos tenues y la tierra caracteres densos, en
+  tres capas superpuestas (`estrellas`, `océano`, `tierra`).
+- El globo **gira solo** y se puede **arrastrar** con el puntero. Respeta
+  `prefers-reduced-motion`.
+- La rejilla de 100 × 48 celdas se actualiza a ~14 fps sin canvas ni WebGL:
+  solo tres elementos `<pre>` y una función pura, así que no añade
+  dependencias al bundle.
+- El resto de la página presenta las cuatro capacidades, el flujo de un turno
+  y los accesos a login/registro. En escritorio la portada ocupa el primer
+  viewport; en móvil el globo se escala con `clamp()` y sigue siendo legible.
 
 ---
 

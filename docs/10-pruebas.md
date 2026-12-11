@@ -94,7 +94,7 @@ cd frontend
 npm run build
 ```
 
-Resultado real: `tsc --noEmit` sin errores, `vite build` con 2694 módulos
+Resultado real: `tsc --noEmit` sin errores, `vite build` con 2696 módulos
 transformados y bundle generado en `dist/` (chat en un chunk diferido de
 ~175 kB por `react-markdown`).
 
@@ -183,6 +183,7 @@ Verificado en Chromium (Vite 8 en `localhost:5173` + backend en `localhost:8000`
 
 | Comprobación | Resultado |
 |--------------|-----------|
+| Portada `/` con globo ASCII, rotación y arrastre | ✅ |
 | Registro desde `/register` y llegada a `/dashboard` | ✅ |
 | El panel muestra nombre, correo, fecha y destino | ✅ |
 | `/destinos`: país → ciudad desde el catálogo | ✅ (Ecuador → Portoviejo) |

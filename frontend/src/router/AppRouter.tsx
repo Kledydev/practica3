@@ -2,8 +2,8 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 
 import ProtectedRoute from '@/components/layout/ProtectedRoute'
-import App from '@/App'
 import Health from '@/pages/Health'
+import Landing from '@/pages/Landing'
 import Login from '@/pages/Login'
 import Register from '@/pages/Register'
 
@@ -33,7 +33,7 @@ function PageFallback() {
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <App />,
+    element: <Landing />,
   },
   {
     path: '/health',

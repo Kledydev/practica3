@@ -6,7 +6,8 @@ Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React 
 > **Estado del proyecto:** las **12 fases completadas**. Autenticación JWT,
 > RAG con pgvector, herramientas externas (clima, lugares y geocodificación),
 > memoria persistente con `PostgresSaver`, chat con historial y fuentes, SPA en
-> TypeScript y configuración de despliegue. Todo verificado contra Neon,
+> TypeScript con portada de globo terráqueo ASCII interactivo y configuración
+> de despliegue. Todo verificado contra Neon,
 > Gemini, Open-Meteo, Nominatim y Wikipedia. Documentación por fase en
 > [`docs/`](docs/) e informe final en
 > [`docs/informe-final.md`](docs/informe-final.md).
@@ -24,6 +25,8 @@ GlobeGuide AI es un guía turístico digital internacional. El usuario seleccion
 - **Mantiene el contexto** de cada conversación mediante checkpoints persistentes en Postgres.
 - **Distingue el origen de la información**: documentos recuperados, herramientas externas
   o recomendaciones generales del propio agente.
+- **Se presenta sola**: la portada dibuja un globo terráqueo en arte ASCII que
+  gira y se puede arrastrar, sin canvas, WebGL ni imágenes externas.
 - **Se niega a inventar**: cuando no hay documentos para la ciudad, lo dice y amplía
   el alcance a región o país, indicando siempre el nivel de la información.
 
@@ -75,7 +78,7 @@ GLOBEGUIDE-AI/
 ├── frontend/                 # SPA React + Vite + TypeScript
 │   └── src/
 │       ├── components/       # chat, layout, destination, documents, ui
-│       ├── pages/            # Home, Login, Register, Dashboard, Chat, ...
+│       ├── pages/            # Landing, Login, Register, Dashboard, Chat, ...
 │       ├── services/         # cliente HTTP tipado
 │       ├── stores/           # zustand (auth, destino)
 │       ├── types/            # contrato con el backend

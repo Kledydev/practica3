@@ -352,21 +352,20 @@ GLOBEGUIDE-AI/
 │   │   │   ├── documents/             # UploadZone.tsx, DocumentTable.tsx, DocumentBadge.tsx
 │   │   │   └── ui/                    # Button.tsx, Input.tsx, Select.tsx, Card.tsx,
 │   │   │                              # Modal.tsx, Spinner.tsx, Toast.tsx, EmptyState.tsx
-│   │   ├── pages/                     # Home.tsx, Login.tsx, Register.tsx, Dashboard.tsx,
-│   │   │                              # Chat.tsx, Conversations.tsx, DestinationPicker.tsx,
-│   │   │                              # Documents.tsx, Profile.tsx, NotFound.tsx
+│   │   ├── pages/                     # Landing.tsx, Login.tsx, Register.tsx, Dashboard.tsx,
+│   │   │                              # Destinations.tsx, Documents.tsx, AgentChat.tsx,
+│   │   │                              # Health.tsx
 │   │   ├── layouts/                   # AuthLayout.tsx, DashboardLayout.tsx
 │   │   ├── services/                  # apiClient.ts, authService.ts, conversationService.ts,
-│   │   │                              # chatService.ts, documentService.ts, destinationService.ts
+│   │   │                              # documentService.ts, destinationService.ts
 │   │   ├── stores/                    # authStore.ts (zustand), destinationStore.ts
-│   │   ├── hooks/                     # useAuth.ts, useConversations.ts, useChat.ts,
-│   │   │                              # useDestination.ts, useDocuments.ts, useDebounce.ts
+│   │   ├── hooks/                     # useConversations.ts, useDestinations.ts,
+│   │   │                              # useDocuments.ts, useHealth.ts
 │   │   ├── types/                     # api.ts (User, Conversation, Message, Source, Document),
-│   │   │                              # enums.ts, env.d.ts (tipos de import.meta.env)
-│   │   ├── utils/                     # storage.ts, formatters.ts, constants.ts, validators.ts
+│   │   │                              # env.d.ts (tipos de import.meta.env)
+│   │   ├── utils/                     # validators.ts, asciiGlobe.ts, landMask.ts
 │   │   ├── router/                    # AppRouter.tsx (rutas + guardas de autenticación)
 │   │   ├── assets/                    # logo.svg, ilustraciones, favicon
-│   │   ├── App.tsx
 │   │   ├── main.tsx
 │   │   └── index.css                  # @import "tailwindcss" + @theme (tokens del diseño)
 │   ├── public/
@@ -621,7 +620,7 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 | Embeddings `gemini-embedding-2` | ✅ 768 dimensiones, norma 1.0000 (ya normalizado) |
 | Dependencias del backend | ✅ 30 paquetes resueltos sin conflictos |
 | Dependencias del frontend | ✅ 303 paquetes, TypeScript compila en modo estricto |
-| Build de producción frontend | ✅ 2694 módulos, bundle en `dist/` (~500 kB, 157 kB gzip) |
+| Build de producción frontend | ✅ 2696 módulos, bundle en `dist/` (~533 kB, 165 kB gzip) |
 
 > **Estado final (10/12/2026):** las 12 fases están implementadas y
 > verificadas. La suite completa tiene **84 pruebas** y el frontend compila sin
