@@ -71,24 +71,30 @@ frontend/src/
 ### 3.1 Landing ASCII
 
 La portada (`Landing.tsx`) es una presentación del producto, no un formulario
-de acceso. Su pieza central es **ASCII.EARTH**, un globo terráqueo dibujado con
-caracteres:
+de acceso. Todo el recorrido es claro y editorial —arena, azul profundo y
+tipografía de titular— y el globo conserva una cara nocturna sobre una
+tarjeta clara: el planeta oscuro se convierte en el punto de atención sin
+romper el lenguaje visual del resto de la página.
 
 - `utils/landMask.ts` contiene una rejilla equirectangular de **144 × 72**
   celdas generada a partir de Natural Earth 1:110m (dominio público). Se
   versiona como texto: no hay peticiones de red ni imágenes externas.
 - `utils/asciiGlobe.ts` proyecta esa rejilla sobre una esfera ortográfica,
   ilumina cada punto desde arriba a la izquierda y elige un carácter según la
-  intensidad. El océano usa trazos tenues y la tierra caracteres densos, en
-  tres capas superpuestas (`estrellas`, `océano`, `tierra`).
-- El globo **gira solo** y se puede **arrastrar** con el puntero. Respeta
-  `prefers-reduced-motion`.
-- La rejilla de 100 × 48 celdas se actualiza a ~14 fps sin canvas ni WebGL:
-  solo tres elementos `<pre>` y una función pura, así que no añade
-  dependencias al bundle.
+  luz recibida. El resultado son **dos capas** superpuestas: océano (puntos en
+  azul tenue) y tierra (trazos densos en arena). La columna del mapa se
+  desplaza 180° porque la rejilla empieza en -180, no en el meridiano de
+  Greenwich.
+- El globo **gira solo** y se puede **arrastrar** con el puntero o girar con
+  las flechas del teclado. Respeta `prefers-reduced-motion` y expone una
+  etiqueta accesible con la longitud visible.
+- La tarjeta mide su propio ancho con `ResizeObserver`: usa una rejilla de
+  **120 × 60** celdas en escritorio y **64 × 36** en tarjetas estrechas, y
+  escala la tipografía monoespaciada para que el globo nunca desborde. Se
+  actualiza a ~12 fps sin canvas ni WebGL: solo dos elementos `<pre>` y una
+  función pura, así que no añade dependencias al bundle.
 - El resto de la página presenta las cuatro capacidades, el flujo de un turno
-  y los accesos a login/registro. En escritorio la portada ocupa el primer
-  viewport; en móvil el globo se escala con `clamp()` y sigue siendo legible.
+  con una respuesta de ejemplo y los accesos a login/registro.
 
 ---
 

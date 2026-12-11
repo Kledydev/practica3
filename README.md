@@ -177,6 +177,7 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest -m "not network"   # 75 pruebas locales
 cd ..\frontend
 npm run build                                           # incluye tsc --noEmit
+npm run lint                                            # ESLint 10 (flat config)
 ```
 
 ### Estado del backend
