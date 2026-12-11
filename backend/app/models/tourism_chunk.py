@@ -68,5 +68,15 @@ class TourismChunk(Base):
 
     document: Mapped["Document"] = relationship(back_populates="chunks")  # noqa: F821
 
+    @property
+    def embedding_dimensions(self) -> int:
+        """Numero de dimensiones del embedding almacenado.
+
+        El vector no se expone por la API (son 768 floats que no aportan
+        nada a la interfaz), pero su tamano si: confirma que el fragmento
+        se indexo con el modelo de embeddings configurado.
+        """
+        return len(self.embedding) if self.embedding is not None else 0
+
     def __repr__(self) -> str:
         return f"<TourismChunk {self.doc_name!r} #{self.chunk_index}>"

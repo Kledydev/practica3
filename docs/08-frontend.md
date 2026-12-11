@@ -1,0 +1,160 @@
+# GlobeGuide AI — FASE 9: frontend en TypeScript
+
+> Estado: **implementado y compilando** (`tsc --noEmit` + `vite build`).
+> Fecha: 2026-12-10
+
+---
+
+## 1. Objetivo
+
+Construir la interfaz del producto en **React 19 + TypeScript 6 + Vite 8 +
+Tailwind 4**, conectada al backend real (no a datos de ejemplo):
+
+- registro e inicio de sesión con JWT;
+- selector de destino (catálogo local + búsqueda externa);
+- chat con historial persistente, Markdown y **panel de fuentes**;
+- gestión de la base de conocimientos (subir, listar, ver fragmentos, borrar);
+- estado del backend.
+
+---
+
+## 2. Estructura
+
+```
+frontend/src/
+├── components/layout/ProtectedRoute.tsx   # guarda de rutas privadas
+├── hooks/
+│   ├── useConversations.ts   # lista, detalle, crear, borrar, enviar
+│   ├── useDestinations.ts    # catalogo + busqueda externa
+│   ├── useDocuments.ts       # documentos y estadisticas
+│   └── useHealth.ts
+├── pages/
+│   ├── Login.tsx / Register.tsx
+│   ├── Dashboard.tsx
+│   ├── Destinations.tsx
+│   ├── Documents.tsx
+│   └── AgentChat.tsx
+├── router/AppRouter.tsx      # rutas + lazy loading
+├── services/                 # axios tipado por dominio
+├── stores/                   # zustand: auth + destino activo
+├── types/api.ts              # contrato con Pydantic
+└── utils/validators.ts
+```
+
+### 2.1 Decisiones de estado
+
+- **TanStack Query** para datos del servidor: caché, invalidación y estados
+  de carga sin escribir reducers.
+- **Zustand** para estado de cliente: sesión y destino activo (persistidos /
+  compartidos entre pantallas).
+- **React Router 7** con `createBrowserRouter` y páginas pesadas en `lazy`.
+
+---
+
+## 3. Rutas
+
+| Ruta | Acceso | Pantalla |
+|------|--------|----------|
+| `/` | público | Presentación |
+| `/login`, `/register` | público | Autenticación |
+| `/health` | público | Estado del backend |
+| `/dashboard` | JWT | Panel del usuario |
+| `/destinos` | JWT | Selector de destino + búsqueda |
+| `/documentos` | JWT | Base de conocimientos |
+| `/chat` | JWT | Conversaciones y chat |
+
+`ProtectedRoute` comprueba la sesión restaurada y redirige a `/login`.
+
+---
+
+## 4. Chat persistente
+
+`AgentChat.tsx`:
+
+- barra lateral con las conversaciones del usuario (título, renombrar y borrar);
+- historial cargado desde `GET /api/conversations/{id}`;
+- envío a `POST /api/conversations/{id}/messages`;
+- burbujas de usuario y de agente; Markdown con GFM;
+- **fuentes desplegables** bajo cada respuesta:
+  - `Documento` → título, ubicación y similitud;
+  - `Herramienta` → nombre y salida;
+  - `General` → nota;
+- etiqueta de **alcance** (`ciudad`, `region`, `pais`, `global`) leída de
+  `tool_trace.scope_label`, persistida con el mensaje;
+- si no hay conversación activa, la primera pregunta crea una con el destino
+  seleccionado;
+- al recargar, el destino en memoria de Zustand se **rehidrata** desde la
+  conversación activa, para que el encabezado y las nuevas preguntas sigan
+  apuntando al mismo lugar;
+- estado «El guía está consultando sus fuentes...» mientras responde.
+
+El frontend **no guarda memoria**: solo muestra el historial que devuelve el
+backend. La memoria de LangGraph vive en Neon.
+
+---
+
+## 5. Destinos
+
+1. Catálogo jerárquico desde Neon: país → región (si existe) → ciudad.
+2. **Búsqueda externa** (`/api/destinations/search`) para destinos que no
+   están en el catálogo: muestra etiqueta, fuente (OpenStreetMap/Open-Meteo)
+   y permite fijarlo como destino activo.
+3. El destino se guarda en Zustand y se envía al crear la conversación.
+
+---
+
+## 6. Documentos
+
+`Documents.tsx` + `useDocuments.ts`:
+
+- subida multipart de PDF/TXT/MD con metadatos geográficos y categoría;
+- estadísticas (documentos, fragmentos, por categoría y país);
+- detalle con fragmentos y **número de dimensiones** del embedding (sin
+  exponer los 768 floats);
+- borrado con confirmación;
+- errores del backend traducidos (`409` duplicado, `422` formato, etc.).
+
+---
+
+## 7. Cliente HTTP
+
+`services/apiClient.ts`:
+
+- base URL desde `VITE_API_URL` + `/api`;
+- interceptor que añade `Authorization: Bearer` desde `localStorage`;
+- interceptor de respuesta que convierte cualquier fallo en `ApiError`
+  (`status`, `code`, mensaje legible);
+- si el backend responde `401`, limpia el token;
+- timeout de 120 s (180 s en subidas y chat) porque el agente puede encadenar
+  LLM + RAG + herramientas.
+
+Al montar la SPA se hace un `GET /` de calentamiento para despertar Render.
+
+---
+
+## 8. Verificación
+
+```powershell
+cd frontend
+npm run build     # tsc --noEmit + vite build
+```
+
+Resultado esperado: 0 errores de tipos y bundle generado en `dist/`.
+
+Además se verificó el flujo completo en Chromium contra el backend real:
+registro, selección de destino (catálogo y búsqueda externa), chat con dos
+turnos, renombrado, recarga con historial y borrado. El detalle está en
+[`10-pruebas.md`](10-pruebas.md).
+
+<!-- Evidencia real de npm run build y prueba E2E -->
+
+---
+
+## 9. Límites conocidos
+
+1. **Sin SSR**: SPA con rewrite en Vercel. Suficiente para el proyecto.
+2. **Token en `localStorage`**: práctico para una SPA; una cookie `HttpOnly`
+   sería más segura frente a XSS y queda como mejora.
+3. **Sin paginación de mensajes**: una conversación larga se carga completa.
+4. **Sin editor de Markdown en las respuestas**: el agente responde en
+   Markdown y se renderiza con `react-markdown` (GFM).

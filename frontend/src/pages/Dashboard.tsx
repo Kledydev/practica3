@@ -92,6 +92,16 @@ export default function Dashboard() {
                 Pregunta al guia turistico y conserva el hilo de la conversacion.
               </p>
             </Link>
+
+            <Link
+              to="/documentos"
+              className="bg-white hover:bg-globe-50 rounded-2xl px-6 py-6 shadow-sm transition-colors"
+            >
+              <p className="text-globe-900 font-semibold">Base de conocimientos</p>
+              <p className="text-globe-600 mt-1 text-sm">
+                Sube documentos turisticos para que el agente cite datos verificados.
+              </p>
+            </Link>
           </div>
         </section>
       </div>

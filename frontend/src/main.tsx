@@ -3,6 +3,7 @@ import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import AppRouter from '@/router/AppRouter'
+import { API_URL } from '@/services/apiClient'
 import { useAuthStore } from '@/stores/authStore'
 import './index.css'
 
@@ -30,6 +31,15 @@ function SessionBootstrap({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void restore()
   }, [restore])
+
+  // Despierta el backend en Render Free, que se duerme tras 15 minutos sin
+  // trafico. Es un GET ligero a la raiz (sin IA ni base de datos) y falla en
+  // silencio: no debe bloquear ni ensuciar la interfaz.
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetch(`${API_URL}/`, { signal: controller.signal }).catch(() => undefined)
+    return () => controller.abort()
+  }, [])
 
   return <>{children}</>
 }

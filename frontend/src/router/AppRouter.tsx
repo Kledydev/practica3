@@ -20,6 +20,7 @@ import Register from '@/pages/Register'
 const AgentChat = lazy(() => import('@/pages/AgentChat'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const Destinations = lazy(() => import('@/pages/Destinations'))
+const Documents = lazy(() => import('@/pages/Documents'))
 
 function PageFallback() {
   return (
@@ -63,6 +64,14 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageFallback />}>
             <Destinations />
+          </Suspense>
+        ),
+      },
+      {
+        path: '/documentos',
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <Documents />
           </Suspense>
         ),
       },

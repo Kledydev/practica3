@@ -35,7 +35,9 @@ class ChunkRead(BaseModel):
     """Fragmento indexado de un documento.
 
     El embedding no se expone: son 768 floats que no aportan nada a la UI y
-    aumentarian mucho la respuesta.
+    aumentarian mucho la respuesta. Si se expone el numero de dimensiones,
+    que es un unico entero y confirma que el fragmento se indexo con el
+    modelo de embeddings configurado.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -52,6 +54,7 @@ class ChunkRead(BaseModel):
     doc_name: str
     source: str
     chunk_index: int
+    embedding_dimensions: int
     created_at: datetime
 
 

@@ -19,5 +19,11 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    // El bundle principal son React 19, React Router, TanStack Query,
+    // zustand y axios: 500 kB en crudo, 157 kB con gzip. Es el nucleo del
+    // framework, que todas las paginas necesitan, asi que partirlo no
+    // ahorraria nada al usuario. Las paginas pesadas ya van en chunks
+    // aparte (react-markdown, ~169 kB).
+    chunkSizeWarningLimit: 600,
   },
 })

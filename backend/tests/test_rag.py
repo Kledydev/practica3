@@ -246,6 +246,12 @@ def test_recuperacion_progresiva_contra_postgres() -> None:
                 ),
             ),
             (
+                "city",
+                DestinationContext(
+                    country_code="EC", country="Ecuador", region="Manabí", city="Portoviejo"
+                ),
+            ),
+            (
                 "region",
                 DestinationContext(
                     country_code="EC", country="Ecuador", region="Manabi", city="Manta"

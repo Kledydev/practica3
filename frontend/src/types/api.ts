@@ -8,20 +8,41 @@
 /** Rol de un mensaje dentro de una conversacion. */
 export type MessageRole = 'user' | 'assistant' | 'system'
 
-/** Categoria turistica de un documento o de una fuente RAG. */
+/**
+ * Categoria turistica de un documento o de una fuente RAG.
+ *
+ * Refleja exactamente `DOCUMENT_CATEGORIES` del backend
+ * (`backend/app/rag/ingest.py`), que valida y normaliza sin tildes.
+ * Si se anade una categoria alli, hay que anadirla aqui: el backend
+ * rechaza el resto con `invalid_category`.
+ */
 export type TourismCategory =
-  | 'destino'
-  | 'monumento'
-  | 'museo'
-  | 'parque_natural'
-  | 'gastronomia'
+  | 'general'
   | 'cultura'
   | 'historia'
-  | 'festividad'
+  | 'gastronomia'
+  | 'naturaleza'
+  | 'aventura'
+  | 'playa'
+  | 'transporte'
   | 'alojamiento'
-  | 'actividad'
-  | 'recomendacion'
-  | 'general'
+  | 'servicios'
+  | 'eventos'
+
+/** Lista de categorias, para los selectores de la interfaz. */
+export const TOURISM_CATEGORIES: readonly TourismCategory[] = [
+  'general',
+  'cultura',
+  'historia',
+  'gastronomia',
+  'naturaleza',
+  'aventura',
+  'playa',
+  'transporte',
+  'alojamiento',
+  'servicios',
+  'eventos',
+]
 
 /** Usuario autenticado. */
 export interface User {
@@ -74,12 +95,16 @@ export interface City {
   lon: number | null
 }
 
-/** Resultado de geocodificacion externa (Nominatim). */
+/** Resultado de geocodificacion externa (Nominatim / Open-Meteo). */
 export interface GeoResult {
   label: string
+  name: string
+  country: string
   country_code: string
+  region: string | null
   lat: number
   lon: number
+  source: 'nominatim' | 'open-meteo'
 }
 
 /** Contexto geografico activo de una conversacion. */
@@ -91,32 +116,35 @@ export interface Destination {
 }
 
 /**
- * Fuente de una respuesta del agente.
+ * Fuente citada en una respuesta del agente.
  *
- * Union discriminada por `kind`: TypeScript obliga a tratar cada variante
- * y no permite leer un campo que no existe en la variante activa.
+ * El backend envia una forma comun para los tres tipos (`rag`, `tool` y
+ * `general`) y anade campos opcionales segun el origen: los documentos
+ * aportan ubicacion, categoria y similitud; las herramientas, su nombre.
  */
-export type Source =
-  | {
-      kind: 'rag'
-      document_name: string
-      category: TourismCategory
-      country: string | null
-      region: string | null
-      city: string | null
-      snippet: string
-    }
-  | {
-      kind: 'tool'
-      tool_name: string
-      title: string
-      detail: string
-      url: string | null
-    }
-  | {
-      kind: 'general'
-      note: string
-    }
+export interface MessageSource {
+  kind: 'rag' | 'tool' | 'general'
+  title: string
+  detail: string
+  url: string | null
+  tool_name?: string
+  document_id?: string
+  location?: string
+  category?: string
+  language?: string
+  similarity?: number
+}
+
+/** Alias historico: una fuente es siempre la misma forma. */
+export type Source = MessageSource
+
+/** Llamada a una herramienta registrada en el agente. */
+export interface ToolCall {
+  name: string
+  input: Record<string, unknown>
+  output: string
+  is_error: boolean
+}
 
 /** Alcance geografico de la informacion recuperada. */
 export type RetrievalScope = 'city' | 'region' | 'country' | 'global' | 'none'
@@ -127,8 +155,8 @@ export interface Message {
   conversation_id: string
   role: MessageRole
   content: string
-  sources: Source[]
-  tool_trace: string | null
+  sources: MessageSource[]
+  tool_trace: Record<string, unknown> | null
   created_at: string
 }
 
@@ -155,19 +183,21 @@ export interface ConversationDetail {
 
 /** Datos para crear una conversacion. */
 export interface CreateConversationPayload {
-  title?: string
-  country_code?: string
-  country?: string
-  region?: string
-  city?: string
+  title?: string | undefined
+  country_code?: string | undefined
+  country?: string | undefined
+  region?: string | undefined
+  city?: string | undefined
 }
 
 /** Respuesta del agente al enviar un mensaje. */
 export interface ChatResponse {
+  user_message: Message
   message: Message
-  sources: Source[]
-  scope: RetrievalScope
-  scope_label: string
+  sources: MessageSource[]
+  tool_calls: ToolCall[]
+  scope: RetrievalScope | null
+  scope_label: string | null
   thread_id: string
 }
 

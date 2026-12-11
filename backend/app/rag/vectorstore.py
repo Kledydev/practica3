@@ -8,6 +8,7 @@ indice HNSW `idx_tourism_chunks_embedding`.
 """
 from __future__ import annotations
 
+import unicodedata
 import uuid
 from dataclasses import dataclass
 from typing import Any
@@ -17,6 +18,24 @@ from sqlalchemy.orm import Session
 
 from app.models.document import Document
 from app.models.tourism_chunk import TourismChunk
+
+_ACCENTUADAS = "áéíóúüñ"
+_SIN_ACENTO = "aeiouun"
+
+
+def _normalize_text(value: str) -> str:
+    """Minusculas y sin tildes, en Python."""
+    descompuesto = unicodedata.normalize("NFKD", value.strip().lower())
+    return "".join(c for c in descompuesto if not unicodedata.combining(c))
+
+
+def _normalized_column(column):
+    """Expresion SQL que compara textos sin mayusculas ni tildes.
+
+    `translate` resuelve el caso espanol sin depender de la extension
+    `unaccent`, que no esta garantizada en todos los planes de Neon.
+    """
+    return func.translate(func.lower(column), _ACCENTUADAS, _SIN_ACENTO)
 
 
 @dataclass(frozen=True)
@@ -94,19 +113,19 @@ def search_chunks(
         )
     if country:
         statement = statement.where(
-            func.lower(TourismChunk.country) == country.strip().lower()
+            _normalized_column(TourismChunk.country) == _normalize_text(country)
         )
     if region:
         statement = statement.where(
-            func.lower(TourismChunk.region) == region.strip().lower()
+            _normalized_column(TourismChunk.region) == _normalize_text(region)
         )
     if city:
         statement = statement.where(
-            func.lower(TourismChunk.city) == city.strip().lower()
+            _normalized_column(TourismChunk.city) == _normalize_text(city)
         )
     if category:
         statement = statement.where(
-            func.lower(TourismChunk.category) == category.strip().lower()
+            _normalized_column(TourismChunk.category) == _normalize_text(category)
         )
 
     limite = max_distance if max_distance is not None else None
