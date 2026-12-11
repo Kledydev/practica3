@@ -61,6 +61,13 @@ def ensure_vector_indexes(db: Session) -> None:
     db.commit()
 
 
+def ensure_checkpoints() -> None:
+    """Crea las tablas de memoria de LangGraph si faltan."""
+    from app.memory.checkpointer import ensure_checkpoint_tables
+
+    ensure_checkpoint_tables()
+
+
 def init_db() -> None:
     """Punto de entrada: activa extensiones, crea tablas e indices."""
     from app.database.session import SessionLocal
@@ -70,6 +77,7 @@ def init_db() -> None:
         create_extensions(db)
         create_tables(db)
         ensure_vector_indexes(db)
+        ensure_checkpoints()
         logger.info("Base de datos inicializada correctamente.")
     finally:
         db.close()

@@ -70,6 +70,35 @@ _DOC_HEADER = re.compile(
     r"^Documento:\s*(?P<title>.+?)\s*\(id:\s*(?P<id>[0-9a-fA-F-]{36})\)\s*$"
 )
 
+_SCOPE_LINE = re.compile(r"^Alcance:\s*(?P<label>.+?)\.\s*$", re.MULTILINE)
+
+
+def parse_scope(output: str) -> tuple[str, str] | None:
+    """Reconstruye el nivel y la etiqueta del alcance desde el texto.
+
+    Igual que las fuentes, el alcance viaja en la respuesta de la herramienta
+    para no depender de que el ContextVar sobreviva a LangGraph.
+    """
+    if "No hay documentos relevantes" in output:
+        return ("none", "sin documentos")
+
+    encontrado = _SCOPE_LINE.search(output)
+    if not encontrado:
+        return None
+
+    label = encontrado.group("label").strip()
+    if label.startswith("global"):
+        level = "global"
+    elif label.startswith("ciudad"):
+        level = "city"
+    elif label.startswith("region"):
+        level = "region"
+    elif label.startswith("pais"):
+        level = "country"
+    else:
+        level = "none"
+    return (level, label)
+
 
 def parse_rag_sources(output: str) -> list[dict[str, Any]]:
     """Extrae las fuentes estructuradas del texto que devuelve la herramienta.

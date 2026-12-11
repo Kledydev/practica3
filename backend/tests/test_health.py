@@ -23,12 +23,13 @@ def test_health_devuelve_200_y_campos_esperados() -> None:
     assert response.status_code == 200
 
     data = response.json()
-    for campo in ("status", "database", "vector_store", "llm", "version"):
+    for campo in ("status", "database", "vector_store", "memory", "llm", "version"):
         assert campo in data, f"falta el campo '{campo}' en la respuesta"
 
     assert data["status"] in {"ok", "degraded"}
     assert isinstance(data["database"], bool)
     assert isinstance(data["vector_store"], bool)
+    assert isinstance(data["memory"], bool)
     assert isinstance(data["llm"], bool)
 
 

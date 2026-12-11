@@ -28,7 +28,7 @@ from app.core.config import settings
 from app.core.exceptions import ModelError
 from app.core.logging import get_logger
 from app.rag.retriever import clear_last_retrieval, get_last_retrieval
-from app.tools.documents import parse_rag_sources
+from app.tools.documents import parse_rag_sources, parse_scope
 from app.tools.registry import get_tools
 
 logger = get_logger(__name__)
@@ -60,6 +60,8 @@ class AgentResult:
     tool_calls: list[ToolCallTrace] = field(default_factory=list)
     messages: list[BaseMessage] = field(default_factory=list)
     rag_sources: list[dict[str, Any]] = field(default_factory=list)
+    scope: str | None = None
+    scope_label: str | None = None
 
     @property
     def used_tools(self) -> bool:
@@ -223,6 +225,18 @@ def run_agent(
     set_active_destination(destination)
     clear_last_retrieval()
 
+    # Con memoria persistente el estado acumula todos los turnos. Se
+    # registra cuantos mensajes habia antes para devolver solo el rastro de
+    # herramientas de ESTE turno, no el de la conversacion completa.
+    mensajes_previos = 0
+    if config is not None:
+        try:
+            estado_previo = agent.get_state(config)
+            valores = getattr(estado_previo, "values", None) or {}
+            mensajes_previos = len(valores.get("messages", []))
+        except Exception as exc:  # estado vacio o checkpointer recien creado
+            logger.debug("No se pudo leer el estado previo del hilo: %s", exc)
+
     try:
         resultado = agent.invoke(
             {"messages": [{"role": "user", "content": message}]},
@@ -239,9 +253,24 @@ def run_agent(
 
     retrieval = get_last_retrieval()
     messages: list[BaseMessage] = list(resultado.get("messages", []))
+    nuevos = messages[mensajes_previos:] if mensajes_previos else messages
+    trazas = _extract_tool_calls(nuevos)
+
+    scope = retrieval.scope.level if retrieval is not None else None
+    scope_label = retrieval.scope.label if retrieval is not None else None
+    if scope is None:
+        for llamada in trazas:
+            if llamada.name == "buscar_documentos" and not llamada.is_error:
+                alcance = parse_scope(llamada.output)
+                if alcance is not None:
+                    scope, scope_label = alcance
+                    break
+
     return AgentResult(
         content=_extract_content(messages),
-        tool_calls=_extract_tool_calls(messages),
-        messages=messages,
+        tool_calls=trazas,
+        messages=nuevos,
         rag_sources=retrieval.sources if retrieval is not None else [],
+        scope=scope,
+        scope_label=scope_label,
     )

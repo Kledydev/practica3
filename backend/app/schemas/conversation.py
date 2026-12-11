@@ -74,3 +74,21 @@ class ConversationDetail(BaseModel):
 
     conversation: ConversationRead
     messages: list[MessageRead]
+
+
+class SendMessageRequest(BaseModel):
+    """Mensaje del usuario dentro de una conversacion."""
+
+    content: str = Field(..., min_length=1, max_length=4000)
+
+
+class ChatResponse(BaseModel):
+    """Respuesta del agente a un mensaje del usuario."""
+
+    user_message: MessageRead
+    message: MessageRead
+    sources: list[dict[str, Any]]
+    tool_calls: list[dict[str, Any]]
+    scope: str | None = None
+    scope_label: str | None = None
+    thread_id: uuid.UUID

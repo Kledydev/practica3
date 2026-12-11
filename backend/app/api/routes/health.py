@@ -71,6 +71,24 @@ def _check_vector_store() -> bool:
         return False
 
 
+def _check_memory() -> bool:
+    """Comprueba que existan las tablas de memoria de LangGraph."""
+    try:
+        with engine.connect() as conn:
+            tablas = [
+                conn.execute(
+                    text("SELECT to_regclass('public.checkpoints')")
+                ).scalar(),
+                conn.execute(
+                    text("SELECT to_regclass('public.checkpoint_writes')")
+                ).scalar(),
+            ]
+        return all(tabla is not None for tabla in tablas)
+    except Exception as exc:
+        logger.warning("Fallo la comprobacion de la memoria: %s", exc)
+        return False
+
+
 def _check_llm() -> dict[str, object]:
     """Comprueba el proveedor de IA con una llamada minima (cacheada)."""
     now = time.monotonic()
@@ -118,14 +136,18 @@ async def health_check() -> dict[str, object]:
     database_ok = _check_database()
     pgvector_ok = _check_pgvector() if database_ok else False
     vector_store_ok = _check_vector_store() if (database_ok and pgvector_ok) else False
+    memory_ok = _check_memory() if database_ok else False
     llm_info = _check_llm()
 
-    status_value = "ok" if (database_ok and vector_store_ok) else "degraded"
+    status_value = (
+        "ok" if (database_ok and vector_store_ok and memory_ok) else "degraded"
+    )
 
     return {
         "status": status_value,
         "database": database_ok,
         "vector_store": vector_store_ok,
+        "memory": memory_ok,
         "llm": bool(llm_info["ok"]),
         "llm_detail": llm_info["detail"],
         "llm_model": settings.llm_model,
