@@ -98,6 +98,10 @@ Resultado real: `tsc --noEmit` sin errores, `vite build` con 2696 módulos
 transformados y bundle generado en `dist/` (chat en un chunk diferido de
 ~175 kB por `react-markdown`).
 
+El proyecto incluye además `npm run lint` (ESLint 10, formato flat en
+`frontend/eslint.config.js`): reglas de TypeScript y de hooks de React. Termina
+sin errores ni avisos.
+
 ---
 
 ## 2. FASE 11 — suite de pruebas

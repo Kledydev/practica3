@@ -189,6 +189,10 @@ export default function AgentChat() {
     if (!conversaciones) return
     const existe = conversaciones.some((c) => c.id === activaId)
     if (!existe) {
+      // Sincroniza la seleccion con la lista que devuelve el servidor (por
+      // ejemplo, tras borrar la conversacion activa). No es estado derivable:
+      // `activaId` tambien cambia al crear o elegir una conversacion.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActivaId(conversaciones[0]?.id ?? null)
     }
   }, [conversaciones, activaId])
