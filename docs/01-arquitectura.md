@@ -621,7 +621,12 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 | Embeddings `gemini-embedding-2` | ✅ 768 dimensiones, norma 1.0000 (ya normalizado) |
 | Dependencias del backend | ✅ 30 paquetes resueltos sin conflictos |
 | Dependencias del frontend | ✅ 303 paquetes, TypeScript compila en modo estricto |
-| Build de producción frontend | ✅ 68 módulos, 282 kB (89 kB gzip) |
+| Build de producción frontend | ✅ 2694 módulos, bundle en `dist/` (~500 kB, 157 kB gzip) |
+
+> **Estado final (10/12/2026):** las 12 fases están implementadas y
+> verificadas. La suite completa tiene **84 pruebas** y el frontend compila sin
+> errores de tipos. El informe final está en
+> [`informe-final.md`](informe-final.md).
 
 **Decisiones ya resueltas:**
 
@@ -635,8 +640,12 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 - `PostgresSaver.put()` hace `configurable.pop("checkpoint_ns")` **sin valor por defecto**, mientras que `get_tuple()` sí lo tolera con `.get("checkpoint_ns", "")`. Al usar el saver directamente hay que enviar siempre `checkpoint_ns`. LangGraph lo gestiona solo cuando el agente invoca al grafo, pero el módulo `memory/` lo normaliza explícitamente para no depender de ese detalle interno.
 - `put()` exige `channel_values` en el diccionario del checkpoint; sin esa clave falla con `KeyError`.
 
-**Pendiente de ti (bloquea la FASE 12, no el desarrollo):**
+**Pendiente de ti (bloquea solo la URL pública, no el desarrollo):**
 
-5. **Cuentas de despliegue:** Vercel (frontend) y Render (backend) — se crean al final. Avísame si prefieres Cloudflare Pages para el frontend, que no tiene la restricción de "solo uso personal" de Vercel Hobby.
+5. **Cuentas de despliegue:** Vercel (frontend) y Render (backend). La
+   configuración ya está en `vercel.json` y `render.yaml`; los pasos y las
+   variables están en [`09-despliegue.md`](09-despliegue.md). Cloudflare Pages
+   sigue siendo la alternativa sin la restricción de «solo uso personal» de
+   Vercel Hobby.
 
 > **Nota de seguridad:** las credenciales viajaron por el chat. Antes de entregar el proyecto, conviene rotar la contraseña de la base de datos y la clave de Gemini en los paneles de Neon y Google AI Studio, y regenerar `SECRET_KEY`. `backend/.env` está en `.gitignore` desde el primer commit (verificado: 39 archivos versionados, ningún secreto en el índice).

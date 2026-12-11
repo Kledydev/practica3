@@ -1,0 +1,63 @@
+# ==========================================================
+#  GlobeGuide AI — despliegue del backend en Render (plan Free)
+#
+#  Crear el servicio desde este blueprint:
+#    Dashboard > New > Blueprint > repositorio > render.yaml
+#
+#  Los secretos (DATABASE_URL, GOOGLE_API_KEY, SECRET_KEY y
+#  CORS_ORIGINS) NO se guardan aqui: Render los pide al crear el
+#  servicio (`sync: false`). El resto son valores no secretos.
+# ==========================================================
+
+services:
+  - type: web
+    name: globeguide-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: oregon
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # --- Secretos (se rellenan en el dashboard) ---
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_POOLED
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+
+      # --- Modelo de IA ---
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-2
+      - key: EMBEDDING_DIMENSIONS
+        value: "768"
+
+      # --- RAG ---
+      - key: RAG_CHUNK_SIZE
+        value: "1000"
+      - key: RAG_CHUNK_OVERLAP
+        value: "200"
+      - key: RAG_TOP_K
+        value: "6"
+      - key: RAG_MAX_DISTANCE
+        value: "0.75"
+      - key: RAG_EMBED_BATCH_SIZE
+        value: "32"
+
+      # --- Servidor ---
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: ENABLE_AGENT_PREVIEW
+        value: "false"

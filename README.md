@@ -3,11 +3,13 @@
 **Asistente turístico inteligente** con RAG, memoria persistente y herramientas externas.
 Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React y TypeScript.
 
-> **Estado del proyecto:** Fase 6 de 12 completada. Autenticación JWT + bcrypt,
-> modelos ORM persistentes, separación real entre usuarios y **RAG completo**
-> (ingesta PDF/TXT, chunking, embeddings de Gemini, pgvector y recuperación
-> con alcance progresivo), verificado contra Neon. Documentación por fase en
-> [`docs/`](docs/).
+> **Estado del proyecto:** las **12 fases completadas**. Autenticación JWT,
+> RAG con pgvector, herramientas externas (clima, lugares y geocodificación),
+> memoria persistente con `PostgresSaver`, chat con historial y fuentes, SPA en
+> TypeScript y configuración de despliegue. Todo verificado contra Neon,
+> Gemini, Open-Meteo, Nominatim y Wikipedia. Documentación por fase en
+> [`docs/`](docs/) e informe final en
+> [`docs/informe-final.md`](docs/informe-final.md).
 
 ---
 
@@ -17,7 +19,8 @@ GlobeGuide AI es un guía turístico digital internacional. El usuario seleccion
 **país → región → ciudad**, y luego conversa con un agente que:
 
 - **Recupera información real** de una base de conocimientos vectorial (RAG con pgvector).
-- **Consulta fuentes externas** en vivo (clima con Open-Meteo, geocodificación con Nominatim).
+- **Consulta fuentes externas** en vivo: clima con Open-Meteo, geocodificación
+  con Nominatim y lugares de interés con Wikipedia.
 - **Mantiene el contexto** de cada conversación mediante checkpoints persistentes en Postgres.
 - **Distingue el origen de la información**: documentos recuperados, herramientas externas
   o recomendaciones generales del propio agente.
@@ -37,7 +40,7 @@ GlobeGuide AI es un guía turístico digital internacional. El usuario seleccion
 | IA | LangChain v1 + LangGraph | 1.5.2 · 1.2.25 |
 | Modelo | Gemini `gemini-3.5-flash-lite` (free tier) | vía `langchain-google-genai` 4.5.4 |
 | Embeddings | `gemini-embedding-2` a 768 dimensiones | normalizado, listo para coseno |
-| Herramientas | Open-Meteo (clima + geocodificación) | sin clave, 10.000 llamadas/día |
+| Herramientas | Open-Meteo (clima + geocodificación), Nominatim/OSM (respaldo) y Wikipedia (POI) | sin clave; Nominatim 1 req/s |
 | Base de datos | PostgreSQL 18 + pgvector 0.8.7 (Neon free tier) | una sola BD para datos, vectores y checkpoints |
 | RAG | Ingesta PDF/TXT/MD → chunking → `gemini-embedding-2` → pgvector HNSW | recuperación con alcance ciudad → región → país → global |
 | Memoria | `PostgresSaver` (LangGraph checkpointing) | `langgraph-checkpoint-postgres` 3.2.1 |
@@ -78,7 +81,9 @@ GLOBEGUIDE-AI/
 │       ├── types/            # contrato con el backend
 │       └── hooks/
 ├── database/schema.sql       # DDL completo
-├── docs/                     # documentacion por fase
+├── docs/                     # documentacion por fase + informe final
+├── render.yaml               # blueprint del backend en Render
+├── backend/Dockerfile        # imagen de produccion del backend
 └── README.md
 ```
 
@@ -140,6 +145,13 @@ no contra simulaciones:
 | `verify_stack.py` | Configuración → conexión → pgvector → checkpoints → escritura/lectura |
 | `verify_agent.py` | El agente responde y usa herramientas contra la API real |
 | `verify_rag.py` | Ingesta real, embeddings, recuperación por ciudad/región/país y borrado en cascada |
+| `verify_rag_agent.py` | El agente cita documentos reales y declara el alcance geográfico |
+| `verify_upload.py` | Subida multipart real (PDF de ejemplo), estadísticas, detalle y borrado |
+| `verify_tools.py` | Geocodificación, caché, lugares de Wikipedia y tool calling real |
+| `verify_memory.py` | Memoria persistente entre conexiones, aislamiento y borrado del hilo |
+| `verify_chat.py` | E2E del chat: registro, dos turnos, memoria, historial, aislamiento y borrado |
+| `build_test_pdf.py` | Genera el PDF de ejemplo que usa `verify_upload.py` |
+| `check_hnsw_usage.py` | Muestra el plan real de la consulta vectorial (índice HNSW) |
 | `apply_schema.py` | Aplica `database/schema.sql` y lista las tablas resultantes |
 | `ingest_sample_docs.py` | Indexa los documentos de ejemplo (`backend/sample_docs/`) |
 
@@ -148,6 +160,9 @@ cd backend
 .\.venv\Scripts\python.exe scripts\verify_stack.py
 .\.venv\Scripts\python.exe scripts\verify_agent.py
 .\.venv\Scripts\python.exe scripts\verify_rag.py
+.\.venv\Scripts\python.exe scripts\verify_tools.py
+.\.venv\Scripts\python.exe scripts\verify_memory.py
+.\.venv\Scripts\python.exe scripts\verify_chat.py
 .\.venv\Scripts\python.exe scripts\ingest_sample_docs.py
 ```
 
@@ -155,10 +170,10 @@ cd backend
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest              # 61 pruebas (incluye red)
-.\.venv\Scripts\python.exe -m pytest -m "not network"   # solo locales, sin red
+.\.venv\Scripts\python.exe -m pytest                    # 84 pruebas (incluye 9 con red)
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # 75 pruebas locales
 cd ..\frontend
-npm run build                                     # incluye tsc --noEmit
+npm run build                                           # incluye tsc --noEmit
 ```
 
 ### Estado del backend
@@ -172,6 +187,7 @@ estado real de cada dependencia:
   "database": true,
   "pgvector": true,
   "vector_store": true,
+  "memory": true,
   "llm": true,
   "llm_detail": "ok",
   "llm_model": "gemini-3.5-flash-lite",
@@ -184,15 +200,33 @@ estado real de cada dependencia:
 La página `http://localhost:5173/health` muestra esa misma respuesta en la
 interfaz, y sirve como pantalla de verificacion durante el desarrollo.
 
-### Probar el agente
+### Chat persistente
 
-`http://localhost:5173/agent` abre una conversacion con el guia turistico.
-Requiere `ENABLE_AGENT_PREVIEW=true` en `backend/.env` (desactivado por
-defecto, porque es un endpoint sin autenticacion).
+`http://localhost:5173/chat` abre el chat real. Requiere sesión: cada
+conversación guarda su `thread_id` y todo el historial en Neon.
 
-El agente decide por su cuenta cuando usar una herramienta externa, y
-distingue en su respuesta el origen de cada dato: documento de la base de
-conocimientos, herramienta externa o recomendacion general.
+| Método | Ruta | Uso |
+|--------|------|-----|
+| `GET` | `/api/conversations` | Listar las conversaciones del usuario |
+| `POST` | `/api/conversations` | Crear una conversación con su destino |
+| `GET` | `/api/conversations/{id}` | Historial completo con fuentes |
+| `PATCH` | `/api/conversations/{id}` | Renombrar |
+| `DELETE` | `/api/conversations/{id}` | Borrar la conversación y su memoria de LangGraph |
+| `POST` | `/api/conversations/{id}/messages` | Enviar una pregunta y recibir la respuesta |
+
+La respuesta incluye `user_message`, `message`, `sources`, `tool_calls`,
+`scope`/`scope_label` y el `thread_id`. El agente recuerda el contexto entre
+turnos y entre reinicios del backend porque el estado de LangGraph vive en
+`checkpoints`, `checkpoint_blobs` y `checkpoint_writes`.
+
+El frontend no guarda memoria: solo muestra el historial que devuelve el
+backend. Cada respuesta despliega sus **fuentes** (documento RAG, herramienta
+externa o recomendación general) y el alcance geográfico usado.
+
+Documentación detallada:
+[`docs/06-herramientas.md`](docs/06-herramientas.md),
+[`docs/07-memoria.md`](docs/07-memoria.md) y
+[`docs/08-frontend.md`](docs/08-frontend.md).
 
 ### Base de conocimientos (RAG)
 
@@ -275,17 +309,28 @@ Documentacion interactiva de la API: <http://localhost:8000/docs>
 
 | Componente | Plataforma | Nota |
 |-----------|-----------|------|
-| Frontend | Vercel Hobby | Hobby es **solo uso personal no comercial**; alternativa sin restricción: Cloudflare Pages |
-| Backend | Render Free | Se duerme tras 15 min sin tráfico; el primer request tarda ~1 min. Sin disco persistente |
+| Frontend | Vercel Hobby | `frontend/vercel.json` (rewrite SPA y caché de assets) |
+| Backend | Render Free | `render.yaml` + `backend/Dockerfile`; se duerme tras 15 min |
 | Base de datos | Neon Free | 1 GB, compute a 0 tras 5 min, sin caducidad |
 
 **Toda la persistencia vive en Neon**, nunca en el sistema de archivos del contenedor:
 Render no tiene disco persistente, así que SQLite o ChromaDB local perderían los datos
 en cada redeploy.
 
-Variables que hay que definir en Render: `DATABASE_URL`, `GOOGLE_API_KEY`, `SECRET_KEY`,
-`LLM_PROVIDER`, `LLM_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `CORS_ORIGINS`
-(con la URL real de Vercel).
+El despliegue está preparado como blueprint:
+
+```text
+render.yaml                  # servicio Docker, health check y variables no secretas
+backend/Dockerfile           # python:3.12-slim, usuario no root, uvicorn con $PORT
+backend/.dockerignore
+frontend/vercel.json         # build de Vite, rewrites SPA y caché
+```
+
+Pasos completos (secretos, orden y comprobaciones): [`docs/09-despliegue.md`](docs/09-despliegue.md).
+
+> La URL pública requiere las cuentas de Render y Vercel del autor. La
+> configuración y las comprobaciones posteriores están documentadas; el estado
+> se detalla en el informe final.
 
 ---
 
@@ -314,7 +359,12 @@ Variables que hay que definir en Render: `DATABASE_URL`, `GOOGLE_API_KEY`, `SECR
 | [`docs/03-agente-turistico.md`](docs/03-agente-turistico.md) | FASE 4: prompt de sistema, contexto geográfico, herramientas y agente verificado |
 | [`docs/04-autenticacion-y-modelos.md`](docs/04-autenticacion-y-modelos.md) | FASE 5: modelos ORM, JWT/bcrypt, aislamiento entre usuarios y catálogo de destinos |
 | [`docs/05-rag.md`](docs/05-rag.md) | FASE 6: ingesta documental, chunking, embeddings, pgvector y retriever progresivo |
-| `docs/06-*.md` … | Documentación de cada fase conforme se complete |
+| [`docs/06-herramientas.md`](docs/06-herramientas.md) | FASE 7: clima, geocodificación de doble proveedor, lugares de Wikipedia y tool calling |
+| [`docs/07-memoria.md`](docs/07-memoria.md) | FASE 8: `PostgresSaver`, chat persistente, historial visible y borrado coherente |
+| [`docs/08-frontend.md`](docs/08-frontend.md) | FASE 9: SPA en TypeScript, rutas, chat, fuentes y gestión documental |
+| [`docs/09-despliegue.md`](docs/09-despliegue.md) | FASE 12: Docker, Render, Vercel, variables y comprobaciones |
+| [`docs/10-pruebas.md`](docs/10-pruebas.md) | FASE 10–11: integración, suite completa y evidencias de los 16 requisitos |
+| [`docs/informe-final.md`](docs/informe-final.md) | Informe final: alcance, decisiones, evidencias, límites y trabajo futuro |
 
 ---
 

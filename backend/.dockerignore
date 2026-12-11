@@ -1,0 +1,9 @@
+# Archivos que no deben viajar dentro de la imagen.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+tests/
+htmlcov/
+.coverage
