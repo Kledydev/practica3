@@ -5,7 +5,9 @@ externas.** Proyecto académico desarrollado en 12 fases, verificado contra
 servicios reales.
 
 **Fecha:** 10 de diciembre de 2026
-**Repositorio:** `C:\Workspace\repositorios\practica3`
+
+**Repositorio:** <https://github.com/Kledydev/practica3>
+
 **Stack:** FastAPI · LangChain v1 · LangGraph · PostgreSQL 18 + pgvector ·
 Gemini · React 19 + TypeScript 6 + Vite 8 + Tailwind 4
 
@@ -308,56 +310,245 @@ inventa una URL pública que no existe.
 
 ---
 
-## 10. Límites conocidos y trabajo futuro
+## 10. Paso a paso: de la instalación al despliegue
 
-1. **Coste de Gemini:** las pruebas con red consumen cuota; la suite local las
-   excluye con `-m "not network"`.
-2. **Latencia:** 2–5 s por turno (LLM + RAG + herramientas). La UI muestra un
-   estado explícito mientras espera.
-3. **Sin resumen automático de conversaciones largas:** el historial completo
-   se envía al modelo. Una ventana deslizante o un resumen periódico sería la
-   siguiente mejora.
-4. **Caché de geocodificación por proceso:** con varios workers se repiten
-   algunas consultas; una caché compartida en Postgres la resolvería.
-5. **Sin pruebas de navegador automatizadas:** la verificación E2E usa
-   `TestClient` y una pasada manual en Chromium; Playwright queda pendiente.
-6. **Sin paginación de mensajes:** una conversación muy larga se carga entera.
-7. **Token en `localStorage`:** práctico para una SPA; una cookie `HttpOnly`
-   sería más resistente a XSS.
-8. **Filtro de Wikipedia heurístico:** descarta títulos de sucesos por prefijo.
-   Una clasificación por Wikidata (`instance of`) sería más precisa.
+Esta sección reproduce el recorrido completo, con los comandos reales y el
+resultado esperado en cada etapa. Sirve tanto para corregir la práctica como
+para reproducirla desde cero.
 
----
+### 10.1 Requisitos previos
 
-## 11. Cómo ejecutar
+| Requisito | Versión probada | Nota |
+|-----------|-----------------|------|
+| Python | 3.12.10 | 3.11 o superior |
+| Node.js | 26.13 | 22.12 o superior |
+| npm | 11.x | incluido con Node |
+| Git | cualquiera reciente | para clonar el repositorio |
+| PostgreSQL + pgvector | Neon PostgreSQL 18 + pgvector 0.8.7 | también vale un Postgres local con pgvector |
+| Cuentas | Neon, Render y Vercel (planes gratuitos) | solo para el despliegue |
+
+### 10.2 Clonar el repositorio
 
 ```powershell
-# Backend
+git clone https://github.com/Kledydev/practica3.git
+cd practica3
+```
+
+### 10.3 Preparar la base de datos (Neon)
+
+1. Crear un proyecto en Neon y copiar la **cadena de conexión directa**
+   (`postgresql://...neon.tech/neondb?sslmode=require`).
+2. No hace falta ejecutar el esquema a mano: el `lifespan` del backend llama a
+   `init_db()`, que activa `pgvector`, crea las tablas, los índices HNSW y las
+   tablas del checkpointer de forma idempotente.
+3. Guardar la cadena para el paso 10.4.
+
+### 10.4 Instalar y configurar el backend
+
+```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env      # rellenar DATABASE_URL, GOOGLE_API_KEY y SECRET_KEY
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+Copy-Item .env.example .env
+```
 
-# Frontend (otra terminal)
+Rellenar `backend/.env` (nunca se versiona):
+
+| Variable | Contenido |
+|----------|-----------|
+| `DATABASE_URL` | cadena directa de Neon |
+| `DATABASE_URL_POOLED` | cadena con `-pooler` (opcional) |
+| `GOOGLE_API_KEY` | clave de Google AI Studio |
+| `SECRET_KEY` | generar con el comando de abajo, mínimo 32 caracteres |
+| `CORS_ORIGINS` | `http://localhost:5173` en local; la URL de Vercel en producción |
+
+Generar la clave de firma:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Arrancar el backend:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+Resultado esperado en el log:
+
+```text
+| app.main | Listo. Documentacion interactiva en /docs | Health en /api/health
+```
+
+Comprobar la salud real de la pila:
+
+```powershell
+curl http://localhost:8000/api/health
+```
+
+Debe devolver `status: "ok"` y `database`, `vector_store`, `memory` y `llm` en
+`true`. Si `llm` falla, revisar `GOOGLE_API_KEY`.
+
+### 10.5 Cargar la base de conocimientos
+
+```powershell
+.\.venv\Scripts\python.exe scripts\ingest_sample_docs.py
+```
+
+Salida esperada:
+
+```text
+portoviejo.md: ya estaba indexado (sin cambios)
+manabi.md: ya estaba indexado (sin cambios)
+ecuador.md: ya estaba indexado (sin cambios)
+RESULTADO: 3/3 correctos
+```
+
+En una base vacía los indexa y genera 3 fragmentos por documento con
+`gemini-embedding-2`. Los documentos también se pueden subir desde
+**Documentos** en la interfaz.
+
+### 10.6 Instalar y arrancar el frontend
+
+En otra terminal:
+
+```powershell
 cd frontend
 npm install
-Copy-Item .env.example .env      # VITE_API_URL=http://localhost:8000
+Copy-Item .env.example .env
 npm run dev
 ```
 
-- App: <http://localhost:5173>
-- API: <http://localhost:8000/api/health>
-- Documentación interactiva: <http://localhost:8000/docs>
+`frontend/.env` solo necesita:
 
-Pruebas:
+```text
+VITE_API_URL=http://localhost:8000
+```
+
+La aplicación queda en <http://localhost:5173> y la API en
+<http://localhost:8000>. El frontend no contiene ninguna clave de IA.
+
+### 10.7 Verificar localmente
+
+1. Abrir <http://localhost:5173/register> y crear una cuenta.
+2. En **Destinos**, elegir país → ciudad (por ejemplo, Portoviejo).
+3. En **Chat**, preguntar «¿Qué puedo hacer durante tres días en Portoviejo?».
+   Comprobar que la respuesta despliega **Fuentes** con documento y similitud.
+4. Preguntar por el clima y comprobar que aparece una fuente de tipo
+   **Herramienta** (`consultar_clima`).
+5. Recargar la página: el historial y el destino se recuperan del backend.
+6. Entrar en **Mi perfil y ajustes** y cambiar el nombre visible.
+
+Ejecutar la suite y el build:
 
 ```powershell
-cd backend
-.\.venv\Scripts\python.exe -m pytest -m "not network"
+cd ..\backend
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # 81 passed
+.\.venv\Scripts\python.exe -m pytest -m network         # 9 passed
 cd ..\frontend
-npm run build
+npm run build                                           # tsc + vite
+npm run lint                                            # ESLint
 ```
+
+Resultado real: **90 pruebas** (81 locales + 9 con red), `tsc` sin errores y
+build de 3.524 módulos en `dist/`.
+
+### 10.8 Desplegar el backend en Render
+
+1. En Render: **New → Blueprint** y seleccionar el repositorio.
+2. Render lee `render.yaml` y crea el servicio Docker con health check
+   `/api/health`.
+3. Rellenar los secretos marcados `sync: false`:
+   `DATABASE_URL`, `DATABASE_URL_POOLED`, `GOOGLE_API_KEY`, `SECRET_KEY` y
+   `CORS_ORIGINS` (se puede dejar un marcador y actualizarlo después).
+4. Esperar el build y comprobar:
+
+```powershell
+curl https://<servicio>.onrender.com/api/health
+```
+
+La primera petición tras 15 minutos de inactividad tarda ~1 minuto porque el
+plan gratuito duerme el servicio.
+
+### 10.9 Desplegar el frontend en Vercel
+
+1. En Vercel: **Add New → Project** e importar el repositorio.
+2. **Root Directory:** `frontend`.
+3. Framework: Vite (lo detecta `vercel.json`).
+4. Variable de entorno: `VITE_API_URL=https://<servicio>.onrender.com`.
+5. **Deploy**. El rewrite de `vercel.json` permite recargar `/chat` o
+   `/perfil` sin 404.
+
+### 10.10 Cerrar el círculo y comprobar la URL pública
+
+1. Copiar la URL de Vercel en `CORS_ORIGINS` del backend y redesplegar.
+2. Abrir la URL pública y comprobar:
+   - portada y globo ASCII;
+   - registro e inicio de sesión;
+   - panel con métricas y perfil;
+   - chat con fuentes RAG y con una herramienta;
+   - recarga con historial;
+   - un segundo usuario con historial propio vacío.
+3. Guardar la URL, el usuario de prueba y el vídeo para el texto de la
+   entrega.
+
+**Variables de entorno requeridas (sin valores):** `DATABASE_URL`,
+`DATABASE_URL_POOLED`, `GOOGLE_API_KEY`, `SECRET_KEY`, `CORS_ORIGINS`,
+`LLM_PROVIDER`, `LLM_MODEL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`,
+`RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP`, `RAG_TOP_K`, `RAG_MAX_DISTANCE`,
+`RAG_EMBED_BATCH_SIZE`, `MAX_UPLOAD_MB` y, en el frontend, `VITE_API_URL`.
+
+---
+
+## 11. Límites conocidos y trabajo futuro
+
+### 11.1 Alucinaciones
+
+El prompt prohíbe inventar horarios, precios, direcciones y coordenadas, y
+obliga a declarar si un dato viene de un documento, de una herramienta o es
+una recomendación general. Aun así, el modelo puede equivocarse al generalizar
+o al interpretar un fragmento ambiguo. Mitigaciones aplicadas: citas con
+documento y similitud, alcance geográfico explícito, herramientas que
+devuelven datos verificables y pruebas que comprueban que el agente cita lo
+recuperado. Lo que no puede garantizar el sistema es que un documento de
+terceros sea correcto: la revisión humana sigue siendo necesaria.
+
+### 11.2 Costos
+
+- **Gemini:** cada turno consume tokens del modelo y cada consulta RAG genera
+  un embedding. La suite con red consume cuota; por eso las pruebas locales se
+  ejecutan con `-m "not network"`.
+- **Render Free:** el servicio se duerme a los 15 minutos; no tiene costo,
+  pero la primera petición tarda ~1 minuto.
+- **Neon Free:** 1 GB de almacenamiento. Los documentos y los checkpoints
+  comparten la misma base, así que conviene borrar conversaciones y documentos
+  de prueba.
+- **Vercel Hobby:** suficiente para estáticos; no ejecuta el backend.
+
+### 11.3 Latencia
+
+- Un turno normal tarda **2–5 s** (LLM + RAG + herramienta). El frontend
+  muestra «El guía está consultando sus fuentes...».
+- La primera consulta tras arrancar puede tardar más por la inicialización del
+  modelo y la conexión a Neon.
+- Nominatim limita a 1 petición por segundo; la caché evita repetir consultas.
+- Render Free añade ~1 minuto de arranque tras la inactividad. El ping de la
+  SPA al montar reduce la espera, pero no la elimina.
+
+### 11.4 Otros límites
+
+1. **Sin resumen automático de conversaciones largas:** el historial completo
+   se envía al modelo. Una ventana deslizante o un resumen periódico sería la
+   siguiente mejora.
+2. **Caché de geocodificación por proceso:** con varios workers se repiten
+   algunas consultas; una caché compartida en Postgres la resolvería.
+3. **Sin pruebas de navegador automatizadas:** la verificación E2E usa
+   `TestClient` y una pasada manual en Chromium; Playwright queda pendiente.
+4. **Sin paginación de mensajes:** una conversación muy larga se carga entera.
+5. **Token en `localStorage`:** práctico para una SPA; una cookie `HttpOnly`
+   sería más resistente a XSS.
+6. **Filtro de Wikipedia heurístico:** descarta títulos de sucesos por prefijo.
+   Una clasificación por Wikidata (`instance of`) sería más precisa.
 
 ---
 
