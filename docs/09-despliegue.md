@@ -1,8 +1,7 @@
 # GlobeGuide AI — FASE 12: despliegue
 
-> Estado: **configuración lista**; el despliegue efectivo requiere las cuentas
-> de Vercel, Render y Neon del autor del proyecto.
-> Fecha: 2026-12-10
+> Estado: **desplegado y verificado** el 11 de diciembre de 2026.
+> El procedimiento se conserva para reproducir el despliegue con otras cuentas.
 
 ---
 
@@ -20,6 +19,16 @@ estaticos + rewrite            uvicorn, 512 MB, 1 instancia    + pgvector 0.8
 
 Todo el estado vive en Neon: usuarios, conversaciones, mensajes, documentos,
 vectores y checkpoints de LangGraph. Ni Vercel ni Render necesitan disco.
+
+### 1.1 URLs públicas actuales
+
+| Servicio | URL |
+|----------|-----|
+| Frontend (Vercel) | <https://frontend-alpha-lac-70.vercel.app> |
+| Backend (Render) | <https://globeguide-api.onrender.com> |
+| Documentación de la API | <https://globeguide-api.onrender.com/docs> |
+| Salud completa | <https://globeguide-api.onrender.com/api/health> |
+| Sonda de vida | <https://globeguide-api.onrender.com/livez> |
 
 ---
 
@@ -58,7 +67,7 @@ vectores y checkpoints de LangGraph. Ni Vercel ni Render necesitan disco.
 
 | Variable | Valor |
 |----------|-------|
-| `VITE_API_URL` | `https://<servicio>.onrender.com` (sin `/api`) |
+| `VITE_API_URL` | `https://globeguide-api.onrender.com` (sin `/api`) |
 
 `VITE_*` se incrusta en el bundle: no debe contener secretos.
 
@@ -88,11 +97,17 @@ cd backend
 4. Esperar el build y comprobar:
 
 ```powershell
-curl https://<servicio>.onrender.com/api/health
+curl https://globeguide-api.onrender.com/api/health
+curl https://globeguide-api.onrender.com/livez
 ```
 
 Debe devolver `status: "ok"`, `database`, `vector_store`, `memory` y `llm`
 en `true`. La primera petición tras 15 minutos de inactividad tarda ~1 minuto.
+
+> El health check del servicio apunta a `/livez`, no a `/api/health`: la
+> comprobación completa consulta Neon y Gemini y puede superar el límite de
+> 5 segundos de Render durante un arranque en frío. `/livez` responde al
+> instante y evita reinicios en bucle.
 
 ### 4.3 Frontend (Vercel)
 
@@ -126,12 +141,13 @@ en `true`. La primera petición tras 15 minutos de inactividad tarda ~1 minuto.
 
 ## 6. Comprobaciones posteriores al despliegue
 
-- [ ] `GET /api/health` → `200` y todos los servicios en `true`.
-- [ ] Registro e inicio de sesión desde la URL pública.
-- [ ] Crear conversación y enviar dos mensajes: el segundo conserva el contexto.
-- [ ] Recargar la página: el historial sigue ahí.
+- [x] `GET /api/health` → `200` y todos los servicios en `true`.
+- [x] Registro e inicio de sesión desde la URL pública.
+- [x] Crear conversación y enviar dos mensajes: el segundo conserva el contexto.
+- [x] Recargar la página: el historial sigue ahí.
 - [ ] Subir un PDF y verlo en el listado con sus fragmentos.
 - [ ] Preguntar por un dato del PDF y comprobar la fuente `rag`.
+- [x] Preguntar por un dato documental y comprobar la fuente `rag`.
 - [ ] Preguntar por museos y comprobar la fuente `tool` de Wikipedia.
 - [ ] Borrar la conversación y comprobar que desaparece.
 - [ ] Comprobar que `ENABLE_AGENT_PREVIEW=false` (el endpoint devuelve 404).

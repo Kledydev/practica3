@@ -14,6 +14,7 @@ Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React 
 >
 > **Enlaces de entrega:** [repositorio](https://github.com/Kledydev/practica3) ·
 > [aplicación](https://frontend-alpha-lac-70.vercel.app) ·
+> [API](https://globeguide-api.onrender.com/docs) ·
 > vídeo de demostración (pendiente de grabación).
 
 ---
@@ -371,7 +372,15 @@ backend/.dockerignore
 frontend/vercel.json         # build de Vite, rewrites SPA y caché
 ```
 
-### Despliegue en un clic
+### Despliegue actual
+
+| Servicio | URL |
+|----------|-----|
+| Frontend (Vercel) | <https://frontend-alpha-lac-70.vercel.app> |
+| Backend (Render) | <https://globeguide-api.onrender.com> |
+| Documentación de la API | <https://globeguide-api.onrender.com/docs> |
+
+### Despliegue desde cero
 
 El orden importa: **primero el backend (Render), después el frontend (Vercel)**,
 porque Vercel necesita la URL de Render en `VITE_API_URL`.
@@ -382,8 +391,7 @@ porque Vercel necesita la URL de Render en `VITE_API_URL`.
 
    Render lee `render.yaml` y pide los secretos (`DATABASE_URL`,
    `DATABASE_URL_POOLED`, `GOOGLE_API_KEY`, `SECRET_KEY`, `CORS_ORIGINS`).
-   Al terminar, copia `https://<servicio>.onrender.com` y comprueba
-   `https://<servicio>.onrender.com/api/health`.
+   Al terminar, comprueba `https://<servicio>.onrender.com/api/health`.
 
 2. **Frontend en Vercel** — importa el repositorio y configura la raíz:
 
@@ -399,9 +407,9 @@ porque Vercel necesita la URL de Render en `VITE_API_URL`.
 
 Pasos completos (secretos, orden y comprobaciones): [`docs/09-despliegue.md`](docs/09-despliegue.md).
 
-> La URL pública requiere las cuentas de Render y Vercel del autor. La
-> configuración y las comprobaciones posteriores están documentadas; el estado
-> se detalla en el informe final.
+> El health check de Render usa `/livez` (respuesta instantánea) y no
+> `/api/health`, que consulta Neon y Gemini y puede superar los 5 segundos
+> del límite en un arranque en frío.
 
 ---
 

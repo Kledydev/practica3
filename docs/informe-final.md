@@ -19,11 +19,13 @@ Gemini · React 19 + TypeScript 6 + Vite 8 + Tailwind 4
 |---------|--------|
 | **Repositorio** | <https://github.com/Kledydev/practica3> |
 | **Aplicación** | <https://frontend-alpha-lac-70.vercel.app> |
+| **API (documentación)** | <https://globeguide-api.onrender.com/docs> |
 | **Vídeo de demostración** | Pendiente de grabar |
 
-> Estos tres enlaces son los que debe revisar el docente. El código y este
-> informe están en el repositorio; la aplicación se publica en Render (backend)
-> y Vercel (frontend); el vídeo recorre el flujo completo en 4–6 minutos.
+> Estos enlaces son los que debe revisar el docente. El código y este
+> informe están en el repositorio; la aplicación se publica en Vercel
+> (frontend) y Render (backend); el vídeo recorre el flujo completo en
+> 4–6 minutos.
 
 ---
 
