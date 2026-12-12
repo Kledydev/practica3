@@ -13,6 +13,20 @@ Gemini · React 19 + TypeScript 6 + Vite 8 + Tailwind 4
 
 ---
 
+## Enlaces de entrega
+
+| Recurso | Enlace |
+|---------|--------|
+| **Repositorio** | <https://github.com/Kledydev/practica3> |
+| **Aplicación** | Pendiente de publicar (Render + Vercel) |
+| **Vídeo de demostración** | Pendiente de grabar |
+
+> Estos tres enlaces son los que debe revisar el docente. El código y este
+> informe están en el repositorio; la aplicación se publica en Render (backend)
+> y Vercel (frontend); el vídeo recorre el flujo completo en 4–6 minutos.
+
+---
+
 ## 1. Resumen ejecutivo
 
 GlobeGuide AI es un guía turístico digital que conversa con el usuario sobre un
