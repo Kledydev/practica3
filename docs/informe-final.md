@@ -18,7 +18,7 @@ Gemini · React 19 + TypeScript 6 + Vite 8 + Tailwind 4
 | Recurso | Enlace |
 |---------|--------|
 | **Repositorio** | <https://github.com/Kledydev/practica3> |
-| **Aplicación** | Pendiente de publicar (Render + Vercel) |
+| **Aplicación** | <https://frontend-alpha-lac-70.vercel.app> |
 | **Vídeo de demostración** | Pendiente de grabar |
 
 > Estos tres enlaces son los que debe revisar el docente. El código y este

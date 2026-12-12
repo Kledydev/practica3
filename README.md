@@ -9,8 +9,12 @@ Desarrollado con FastAPI, LangChain v1, LangGraph, PostgreSQL + pgvector, React 
 > TypeScript con portada de globo terráqueo ASCII interactivo y configuración
 > de despliegue. Todo verificado contra Neon,
 > Gemini, Open-Meteo, Nominatim y Wikipedia. Documentación por fase en
-> [`docs/`](docs/) e informe final en
-> [`docs/informe-final.md`](docs/informe-final.md).
+> [`docs/`](docs/) e informe final en Word:
+> [`docs/informe-final.docx`](docs/informe-final.docx).
+>
+> **Enlaces de entrega:** [repositorio](https://github.com/Kledydev/practica3) ·
+> [aplicación](https://frontend-alpha-lac-70.vercel.app) ·
+> vídeo de demostración (pendiente de grabación).
 
 ---
 
@@ -431,7 +435,7 @@ Pasos completos (secretos, orden y comprobaciones): [`docs/09-despliegue.md`](do
 | [`docs/08-frontend.md`](docs/08-frontend.md) | FASE 9: SPA en TypeScript, rutas, chat, fuentes y gestión documental |
 | [`docs/09-despliegue.md`](docs/09-despliegue.md) | FASE 12: Docker, Render, Vercel, variables y comprobaciones |
 | [`docs/10-pruebas.md`](docs/10-pruebas.md) | FASE 10–11: integración, suite completa y evidencias de los 16 requisitos |
-| [`docs/informe-final.md`](docs/informe-final.md) | Informe final: alcance, decisiones, evidencias, límites y trabajo futuro |
+| [`docs/informe-final.docx`](docs/informe-final.docx) | Informe final en Word: enlaces de entrega, alcance, decisiones, evidencias, límites y trabajo futuro |
 
 ---
 
