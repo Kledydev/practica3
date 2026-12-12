@@ -45,11 +45,10 @@ Cada conversación conserva su historial visible y su memoria de trabajo en
 Neon, de modo que el contexto sobrevive a recargas de la página y a reinicios
 del backend. Las conversaciones están aisladas por `user_id`.
 
-**Estado:** las 12 fases están implementadas. La suite tiene **90 pruebas**
-(81 locales + 9 con red) y todas pasan. El frontend compila sin errores de
-tipos. La configuración de despliegue está lista; la URL pública y el vídeo de
-demostración son los entregables que dependen de las cuentas y la grabación
-del autor.
+**Estado:** las 12 fases están implementadas. La suite tiene **91 pruebas**
+(82 locales + 9 con red) y todas pasan. El frontend compila sin errores de
+tipos. La aplicación está desplegada en Vercel y Render; solo el vídeo de
+demostración queda pendiente de grabación por el autor.
 
 ---
 
@@ -154,8 +153,8 @@ La matriz completa de los **16 puntos de verificación** está en
 ### 5.2 Resultados
 
 ```text
-pytest                 90 passed (81 locales + 9 con red)
-pytest -m "not network" 81 passed
+pytest                 91 passed (82 locales + 9 con red)
+pytest -m "not network" 82 passed
 pytest -m network        9 passed
 npm run build           tsc OK + 3524 modulos, bundle en dist/
 ```
@@ -459,14 +458,14 @@ Ejecutar la suite y el build:
 
 ```powershell
 cd ..\backend
-.\.venv\Scripts\python.exe -m pytest -m "not network"   # 81 passed
+.\.venv\Scripts\python.exe -m pytest -m "not network"   # 82 passed
 .\.venv\Scripts\python.exe -m pytest -m network         # 9 passed
 cd ..\frontend
 npm run build                                           # tsc + vite
 npm run lint                                            # ESLint
 ```
 
-Resultado real: **90 pruebas** (81 locales + 9 con red), `tsc` sin errores y
+Resultado real: **91 pruebas** (82 locales + 9 con red), `tsc` sin errores y
 build de 3.524 módulos en `dist/`.
 
 ### 10.8 Desplegar el backend en Render

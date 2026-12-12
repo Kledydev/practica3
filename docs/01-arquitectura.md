@@ -622,7 +622,7 @@ Regla aplicada en todo el proyecto: **no se documenta ningún endpoint que no es
 | Build de producción frontend | ✅ 3524 módulos, bundle en `dist/` (~533 kB, 165 kB gzip) |
 
 > **Estado final (10/12/2026):** las 12 fases están implementadas y
-> verificadas. La suite completa tiene **90 pruebas** y el frontend compila sin
+> verificadas. La suite completa tiene **91 pruebas** y el frontend compila sin
 > errores de tipos. El informe final está en
 > [`informe-final.md`](informe-final.md).
 

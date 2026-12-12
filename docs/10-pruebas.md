@@ -110,9 +110,9 @@ sin errores ni avisos.
 
 | Comando | Resultado |
 |---------|-----------|
-| `pytest -m "not network"` | **81 passed en 230.27 s**, 9 deselected |
-| `pytest -m network` | **9 passed en 74.03 s** |
-| `pytest` (todo) | **90 passed** (81 + 9) |
+| `pytest -m "not network"` | **82 passed**, 9 deselected |
+| `pytest -m network` | **9 passed** |
+| `pytest` (todo) | **91 passed en 282.22 s** (82 + 9) |
 | `npm run build` | tipos + bundle OK |
 
 Distribución:
@@ -123,13 +123,13 @@ Distribución:
 | `tests/test_agent.py` | 11 | prompt, contexto geográfico, registro de herramientas, tool calling real |
 | `tests/test_conversations.py` | 7 | chat persistente, título automático, 404 ajeno, 401, 422, borrado, memoria real |
 | `tests/test_documents.py` | 5 | subida, duplicado 409, formato 422, 401, estadísticas |
-| `tests/test_health.py` | 7 | raíz, health real, pgvector, alias, OpenAPI, 404 |
+| `tests/test_health.py` | 8 | raíz, health real, pgvector, alias, sonda `/livez`, OpenAPI, 404 |
 | `tests/test_rag.py` | 18 | extracción, chunking, SHA-256, fuentes, alcance progresivo, ingesta real |
 | `tests/test_tools.py` | 16 | registro, filtros, fallback, caché, validación de país, ruido de Wikipedia, red real |
-| **Total** | **90** | |
+| **Total** | **91** | |
 
 Las 9 pruebas `network` son las que llaman a Gemini, Open-Meteo, Nominatim o
-Wikipedia. Las 81 restantes usan Postgres/Neon real y sustituyen solo el
+Wikipedia. Las 82 restantes usan Postgres/Neon real y sustituyen solo el
 proveedor externo, de modo que la suite local sigue siendo significativa.
 
 ### 2.2 Cómo reproducir
