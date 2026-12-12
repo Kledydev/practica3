@@ -103,6 +103,18 @@ async def root() -> dict[str, object]:
     }
 
 
+@app.get("/livez", tags=["salud"])
+async def liveness() -> dict[str, str]:
+    """Sonda ligera para plataformas (sin consultar base ni modelo).
+
+    Render comprueba este endpoint cada pocos segundos y aborta a los 5 s.
+    `/api/health` hace comprobaciones reales (Neon + Gemini) y puede tardar
+    mas que ese limite en un arranque en frio, por lo que no sirve como
+    liveness probe.
+    """
+    return {"status": "alive"}
+
+
 @app.get("/health", tags=["salud"])
 async def health_root() -> JSONResponse:
     """Alias de `/api/health` en la raiz, para sondas de plataforma.

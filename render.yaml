@@ -17,7 +17,7 @@ services:
     dockerContext: ./backend
     plan: free
     region: oregon
-    healthCheckPath: /api/health
+    healthCheckPath: /livez
     autoDeploy: true
     envVars:
       # --- Secretos (se rellenan en el dashboard) ---

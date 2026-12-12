@@ -52,6 +52,13 @@ def test_alias_health_en_la_raiz() -> None:
     assert "status" in response.json()
 
 
+def test_liveness_no_consulta_dependencias() -> None:
+    """GET /livez responde al instante, sin tocar base ni modelo."""
+    response = client.get("/livez")
+    assert response.status_code == 200
+    assert response.json() == {"status": "alive"}
+
+
 def test_openapi_documenta_el_endpoint_de_salud() -> None:
     """El esquema OpenAPI incluye /api/health."""
     response = client.get("/openapi.json")
