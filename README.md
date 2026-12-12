@@ -367,6 +367,32 @@ backend/.dockerignore
 frontend/vercel.json         # build de Vite, rewrites SPA y caché
 ```
 
+### Despliegue en un clic
+
+El orden importa: **primero el backend (Render), después el frontend (Vercel)**,
+porque Vercel necesita la URL de Render en `VITE_API_URL`.
+
+1. **Backend en Render** — abre el blueprint ya enlazado al repositorio:
+
+   <https://render.com/deploy?repo=https://github.com/Kledydev/practica3>
+
+   Render lee `render.yaml` y pide los secretos (`DATABASE_URL`,
+   `DATABASE_URL_POOLED`, `GOOGLE_API_KEY`, `SECRET_KEY`, `CORS_ORIGINS`).
+   Al terminar, copia `https://<servicio>.onrender.com` y comprueba
+   `https://<servicio>.onrender.com/api/health`.
+
+2. **Frontend en Vercel** — importa el repositorio y configura la raíz:
+
+   <https://vercel.com/new>
+
+   - **Root Directory:** `frontend`
+   - **Framework:** Vite (lo detecta `vercel.json`)
+   - **Variable:** `VITE_API_URL=https://<servicio>.onrender.com`
+
+3. **Cerrar CORS** — vuelve a Render, pon en `CORS_ORIGINS` la URL de Vercel
+   (sin barra final) y redespliega. Abre la URL pública y recorre el checklist
+   de [`docs/09-despliegue.md`](docs/09-despliegue.md).
+
 Pasos completos (secretos, orden y comprobaciones): [`docs/09-despliegue.md`](docs/09-despliegue.md).
 
 > La URL pública requiere las cuentas de Render y Vercel del autor. La
